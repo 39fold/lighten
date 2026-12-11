@@ -1,0 +1,28 @@
+ 31 ICU and ward progress - 2025 redo surgery
+ Document date: 29/04/2025–08/05/2025       |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID:
+ SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ 29/04 POD0: Ventilated, dobutamine 3 mcg/kg/min. HR 92 paced, BP 98/56, SpO■ 99% on ventilator. Lactate 3.0
+ mmol/L.
+
+ 30/04 POD1: Extubated. Inotrope weaned. HR 96 sinus, BP 104/62, SpO■ 96% on 2 L oxygen. Lactate 1.5.
+
+ 02/05 POD3: Mobilising with physiotherapy. SpO■ 95% room air. Creatinine peaked at 112 µmol/L then improving.
+ Temporary pacing wires retained pending rhythm stability.
+
+ 04/05 POD5: Sinus rhythm maintained; pacing wires removed. Mild basal atelectasis on CXR; incentive spirometry
+ encouraged.
+
+ 06/05 POD7: Weight down 2.4 kg from peak. No peripheral oedema. HR 82, BP 112/70, SpO■ 97%. Wound clean.
+
+ 08/05 POD9: Discharged home. No sustained arrhythmia or infection. Renal function near baseline.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 34

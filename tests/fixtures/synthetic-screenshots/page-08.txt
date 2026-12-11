@@ -1,0 +1,29 @@
+ 05 ACHD follow-up clinic
+ Document date: 14/02/2019      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Interval history: Breathlessness persists. Reports one episode of marked dizziness after sprinting, without loss of
+ consciousness. Palpitations now occur several times weekly.
+
+ Observations: HR 101 bpm; BP 104/60; SpO■ 94%; weight 55.0 kg.
+
+ ECG: Sinus rhythm; RBBB; QRS 164 ms.
+
+ Echo: Severe pulmonary regurgitation. RV remains dilated; systolic function described as mildly to moderately reduced.
+ No pericardial effusion.
+
+ Bloods: NT-proBNP 286 ng/L (local reference <125); Hb 142 g/L; creatinine 72 µmol/L; potassium 4.2 mmol/L.
+
+ Assessment: Symptomatic severe pulmonary regurgitation with RV dilatation and declining functional status. Discuss at
+ congenital cardiac multidisciplinary meeting (MDT).
+
+ Plan: 24-hour Holter, repeat MRI within 6 months, MDT discussion.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                      Page 8

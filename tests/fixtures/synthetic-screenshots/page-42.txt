@@ -1,0 +1,19 @@
+ 39 Ambulatory ECG report
+ Document date: 21/09/2026      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Recording: 48-hour monitor.
+
+ Findings: Sinus rhythm, mean HR 77 bpm. PVC burden 0.6%; rare couplets; no NSVT or sustained arrhythmia. Two
+ symptom markers correlated with sinus rhythm and isolated PVCs.
+
+ Conclusion: Low ventricular ectopic burden; no sustained arrhythmia detected during recording.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 42

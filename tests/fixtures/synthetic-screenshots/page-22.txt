@@ -1,0 +1,19 @@
+ 19 Cardiac MRI - 2023
+ Document date: 02/06/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Findings: RVEDVi 149 mL/m²; RVESVi 88 mL/m²; RVEF 41%. Pulmonary regurgitant fraction 27%. LV EF 58%.
+
+ Comparison: RV volumes increased compared with 2020 post-operative baseline (RVEDVi 112 mL/m², RVEF 52%).
+
+ Impression: Moderate RV dilatation and reduced RV systolic function. Pulmonary regurgitation is moderate; correlate
+ with prosthetic valve gradient and CT.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 22

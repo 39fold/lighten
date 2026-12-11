@@ -1,0 +1,31 @@
+ 26 Acute medical/cardiology admission
+ Document date: 14/02/2025–22/02/2025       |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID:
+ SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Admission: Direct admission from ACHD clinic for fluid overload and suspected prosthetic valve dysfunction.
+
+ Initial status: HR 112; BP 100/64; SpO■ 93% room air; raised JVP, peripheral oedema, tender hepatomegaly.
+
+ Treatment: Intravenous diuresis with fluid balance and daily weights. Telemetry. Structural valve team and congenital
+ cardiology review.
+
+ Progress 16/02: Net fluid balance −2.1 L; weight 66.5 kg; oedema reduced. Creatinine 96 µmol/L, monitored during
+ diuresis.
+
+ Progress 19/02: Breathlessness improved. HR 88; BP 108/68; SpO■ 96% room air. NT-proBNP 690 ng/L.
+
+ Discharge 22/02: Weight 64.9 kg; minimal ankle oedema; creatinine 88 µmol/L; sodium 137 mmol/L. Oral diuretic
+ regimen and early specialist review arranged.
+
+ Discharge diagnoses: Acute-on-chronic right-sided heart failure; suspected transcatheter pulmonary valve dysfunction;
+ repaired Tetralogy of Fallot.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 29

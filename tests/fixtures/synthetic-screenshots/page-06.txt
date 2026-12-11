@@ -1,0 +1,21 @@
+ 03 Cardiac MRI report
+ Document date: 04/10/2018      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Indication: Repaired TOF; quantify pulmonary regurgitation and RV volumes.
+
+ Findings: Pulmonary regurgitant fraction 38%. RV end-diastolic volume index (RVEDVi) 158 mL/m²; RV end-systolic
+ volume index (RVESVi) 82 mL/m². RVEF 48%. LV ejection fraction 59%. No significant residual shunt identified.
+
+ Impression: Severe pulmonary regurgitation with moderate RV dilatation and mildly reduced RV systolic function.
+
+ Recommendation: Correlate with symptoms, exercise capacity and serial imaging.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                      Page 6

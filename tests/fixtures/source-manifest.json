@@ -1,0 +1,55 @@
+{
+  "source": "Supplied entirely fictional Synthetic_Congenital_Heart_Longitudinal_Record_Pack.pdf",
+  "sourceSha256": "04180e66a1dd4bc833d36b9c7c8be7d5ecd8f8061a02322e2ef623b583337b17",
+  "rendering": "pdftoppm -singlefile -scale-to 1700 -png; complete page with fictional watermark retained",
+  "notes": "Text obtained with pdftotext -layout. Annotations cover selected passages only; they are not complete clinical labels. Original reference file remains ignored.",
+  "assets": [
+    {
+      "name": "clinic-2018",
+      "page": 5,
+      "image": "clinic-2018.png",
+      "text": "clinic-2018.txt",
+      "sha256": "b789b4ec84925adf4215f7cf0e2f14e64a3cac3aecc77dd92a23e230debc2304",
+      "expected": [
+        {
+          "field": "2.03",
+          "quote": "weight 54.2 kg."
+        }
+      ]
+    },
+    {
+      "name": "operation-2019",
+      "page": 13,
+      "image": "operation-2019.png",
+      "text": "operation-2019.txt",
+      "sha256": "317c03940ffcf966546a3bf7bd3fb0f0b64991fbedab8e5007756774765112f8",
+      "expected": [
+        {
+          "field": "3.08",
+          "quote": "Redo sternotomy"
+        },
+        {
+          "field": "5.04",
+          "quote": "25 mm bioprosthetic valve"
+        }
+      ]
+    },
+    {
+      "name": "catheter-2023",
+      "page": 25,
+      "image": "catheter-2023.png",
+      "text": "catheter-2023.txt",
+      "sha256": "a1ab11a6e1cc268b2e76671471e1f1931cba7e736dbca433270defc6a27fdcd0",
+      "expected": [
+        {
+          "field": "5.04",
+          "quote": "23 mm transcatheter pulmonary valve"
+        },
+        {
+          "field": "7.05",
+          "quote": "no coronary compression"
+        }
+      ]
+    }
+  ]
+}

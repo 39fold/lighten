@@ -1,0 +1,29 @@
+ 02 ACHD initial clinic assessment
+ Document date: 12/07/2018      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ History: Reports breathlessness on hills and reduced stamina. No orthopnoea, oedema or cyanosis. Occasional brief
+ palpitations, usually after exertion.
+
+ Examination: HR 96 bpm; BP 106/62; SpO■ 95%; weight 54.2 kg. JVP not elevated. Clear lungs. Grade 3/6 systolic
+ murmur and early diastolic murmur.
+
+ ECG: Sinus rhythm 94 bpm. Right bundle branch block (RBBB). QRS duration 158 ms. No sustained arrhythmia
+ captured.
+
+ Echocardiogram: Moderate-to-severe pulmonary regurgitation. RV moderately dilated with mildly impaired systolic
+ function. Estimated RV systolic pressure 42 mmHg. No residual VSD seen on this study.
+
+ Assessment: Repaired TOF with significant pulmonary regurgitation and progressive RV dilatation suspected. Arrange
+ cardiac MRI, exercise test and retrieve previous operative records.
+
+ Plan: Review in 4 months; safety-net advice given for syncope, sustained palpitations or worsening breathlessness.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                      Page 5

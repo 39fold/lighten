@@ -1,0 +1,19 @@
+ 06 Holter monitor report
+ Document date: 26/02/2019      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Recording: 23 h 48 min analysable.
+
+ Findings: Sinus rhythm, mean HR 88 bpm (range 52–158). PVC burden 2.8%, with 14 couplets. No sustained ventricular
+ tachycardia. Patient-triggered palpitations correlated with isolated PVCs.
+
+ Conclusion: Ventricular ectopy without sustained arrhythmia.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                      Page 9
