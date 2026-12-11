@@ -1,0 +1,29 @@
+ 18 ACHD clinic - deterioration
+ Document date: 09/05/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ History: Over 4 months reports progressive fatigue, reduced exercise tolerance and exertional palpitations. Now stops
+ after one flight of stairs. No fever or recent infection.
+
+ Observations: HR 104; BP 108/64; SpO■ 95%; weight 63.8 kg.
+
+ ECG: Sinus rhythm, RBBB; QRS 166 ms.
+
+ Echo: Pulmonary valve peak gradient 34 mmHg, moderate pulmonary regurgitation. RV moderately dilated; systolic
+ function mildly to moderately reduced. Estimated RVSP 48 mmHg.
+
+ Bloods: NT-proBNP 412 ng/L; Hb 145 g/L; creatinine 76 µmol/L; potassium 4.0 mmol/L.
+
+ Assessment: Possible bioprosthetic valve degeneration/obstruction with recurrent pulmonary regurgitation and
+ worsening RV function. Symptoms and biomarkers worse than 2020.
+
+ Plan: Urgent cardiac MRI, CT and blood cultures if febrile; discuss at congenital MDT.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 21

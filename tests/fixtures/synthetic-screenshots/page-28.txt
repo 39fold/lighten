@@ -1,0 +1,28 @@
+ 25 ACHD clinic - new deterioration
+ Document date: 14/02/2025      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ History: Three months of increasing fatigue, ankle swelling by evening and breathlessness on moderate exertion.
+ Reports waking breathless twice in the last fortnight. No fever.
+
+ Observations: HR 110; BP 102/66; RR 20; SpO■ 93% room air; weight 68.7 kg (increase 5.8 kg since September
+ 2023). JVP approximately 4 cm above sternal angle; mild bilateral ankle oedema.
+
+ ECG: Sinus tachycardia, RBBB; QRS 174 ms; frequent PVCs.
+
+ Echo: Transcatheter valve peak gradient 31 mmHg, moderate pulmonary regurgitation. RV severely dilated with
+ moderately impaired systolic function. Moderate tricuspid regurgitation. IVC dilated with reduced respiratory collapse.
+
+ Bloods: NT-proBNP 1,180 ng/L; creatinine 91 µmol/L; sodium 134 mmol/L; potassium 4.4 mmol/L; CRP 4 mg/L.
+
+ Assessment: Decompensated right-sided heart failure likely related to recurrent prosthetic valve dysfunction. Needs
+ urgent admission and investigation.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 28

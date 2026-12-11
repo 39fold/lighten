@@ -1,0 +1,25 @@
+{
+  "origin": "OCR assets retained from the supplied initial HTML prototype; only the first-party language variable was renamed.",
+  "originalHtmlSha256": "0bbe1494cf2b4edb5ae5dacf313d093c626b80dcf7a71a86a9160f98a692c069",
+  "originalDictionaryCsvSha256": "9c4c599e66b1230485a6f37ecd927002bf1a11fcfe87148ae6b35a438c149492",
+  "assets": {
+    "tesseract.bundle.js": {
+      "sha256": "ecebba117bfcd1a6f07a6bb2f5a74bbf77c81247c9d8d3532a6f2caa228c9dc2",
+      "bytes": 193712,
+      "originalWrappedSha256": "df7eb05933f4e86a3a639b643f21af7b16bba226ec859bb4038b0115ba61d9ca",
+      "normalization": "Only surrounding HTML script indentation/blank lines removed; JavaScript body and notices retained."
+    },
+    "ocr.worker.js": {
+      "sha256": "e2702e3c390d1361f8d58a722616ebc41c67a29959520d9b4fb205c34ed328ca",
+      "bytes": 6631986,
+      "originalSha256": "f7d739db011dc15950ff664cb0ac59f4c0aae5dfac8d042ec1c9d4075229717a",
+      "originalBytes": 6631995,
+      "normalization": "Only the first-party language variable was renamed to LightenOCRLanguage; bundled runtime and OCR data are unchanged."
+    },
+    "odin-LICENSE.txt": {
+      "sha256": "4d900c46fe221041e916527974baed051a6401482bd9693dc8327d7fc194b255",
+      "bytes": 877,
+      "origin": "Odin runtime/standard-library licence, https://github.com/odin-lang/Odin/blob/master/LICENSE; retrieved 2026-12-05. Added for the Odin WASM module; original OCR payloads are unchanged."
+    }
+  }
+}

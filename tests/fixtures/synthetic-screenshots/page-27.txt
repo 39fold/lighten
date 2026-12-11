@@ -1,0 +1,27 @@
+ 24 ACHD follow-up - improvement
+ Document date: 28/09/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ History: Reports marked improvement in stamina. Can climb two flights of stairs without stopping. Palpitations less
+ frequent. No syncope.
+
+ Observations: HR 78; BP 118/72; SpO■ 98%; weight 62.9 kg.
+
+ ECG: Sinus rhythm, RBBB, QRS 158 ms.
+
+ Echo: Transcatheter pulmonary valve peak gradient 15 mmHg, trivial regurgitation. RV moderately dilated but systolic
+ function improved.
+
+ Bloods: NT-proBNP 174 ng/L; creatinine 75 µmol/L.
+
+ Assessment: Symptomatic and haemodynamic improvement following valve-in-valve intervention; residual RV
+ remodelling requires surveillance.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 27

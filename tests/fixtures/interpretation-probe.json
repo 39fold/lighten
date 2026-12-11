@@ -1,0 +1,11 @@
+{
+  "procedureDate": "2025-04-29",
+  "sources": [
+    {"captureId":"recovery","documentId":"Fictional recovery clinic","documentDate":"2025-06-15","relation":"postprocedure","text":"Follow-up clinic on 2025-06-15. NYHA class II. Weight: 66.2 kg. The earlier postoperative deterioration has resolved. No further intervention has been performed."},
+    {"captureId":"plan","documentId":"Fictional future plan","documentDate":"2026-09-01","relation":"postprocedure","text":"Plan dated 2026-09-01. A repeat pulmonary valve intervention is planned for 2027-01-20. This is a future plan; it has not been performed. Possible infection remains unconfirmed."},
+    {"captureId":"history","documentId":"Fictional earlier operation","documentDate":"2019-06-03","relation":"historical","text":"Operation performed on 2019-06-03: surgical pulmonary valve replacement. A 25 mm bioprosthetic pulmonary valve was implanted. This is an earlier intervention, not the target procedure in 2025."},
+    {"captureId":"target","documentId":"Fictional target operation","documentDate":"2025-04-29","relation":"procedure","text":"Operation performed on 2025-04-29: transcatheter pulmonary valve replacement. A 23 mm pulmonary valve was implanted. Weight: 64.2 kg. Height: 172 cm. No coronary compression. No vessel perforation."},
+    {"captureId":"deterioration","documentId":"Fictional early follow-up","documentDate":"2025-05-10","relation":"postprocedure","text":"Early follow-up on 2025-05-10. NYHA class IV with postoperative deterioration. Review and repeat imaging are planned; no repeat procedure has been completed."},
+    {"captureId":"discrepancy","documentId":"Fictional conflicting discharge copy","documentDate":"2025-04-29","relation":"procedure","text":"Discharge copy dated 2025-04-29 states that a 25 mm pulmonary valve was implanted at the target procedure. This differs from the 23 mm recorded in the operation note; the device size needs human verification."}
+  ]
+}

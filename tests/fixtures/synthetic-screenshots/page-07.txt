@@ -1,0 +1,21 @@
+ 04 Exercise test
+ Document date: 22/10/2018      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Protocol: Modified Bruce treadmill protocol.
+
+ Result: Exercise duration 7 min 12 sec. Peak VO■ 23.1 mL/kg/min (68% predicted). Test stopped due to breathlessness
+ and leg fatigue. SpO■ 95% at rest, 93% at peak exercise.
+
+ Rhythm: Frequent isolated ventricular ectopics during recovery; no sustained VT.
+
+ Conclusion: Reduced exercise capacity compared with age-predicted values.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                      Page 7

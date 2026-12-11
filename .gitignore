@@ -1,0 +1,69 @@
+# Files and directories are ignored unless explicitly opted in below.
+*
+
+# Project entry points and generated offline app.
+!/.gitignore
+!/README.md
+!/LICENSE
+!/odin-version.txt
+!/VERSION
+!/Lighten.html
+
+# First-party source and tooling.
+!/src/
+!/src/engine/
+!/src/engine/*.odin
+!/src/wasm/
+!/src/wasm/*.odin
+!/src/browser/
+!/src/browser/*.js
+!/src/template.html
+!/src/records.html
+!/src/styles.css
+!/src/data/
+!/src/data/dictionary.json
+!/tools/
+!/tools/*.odin
+!/tests/
+!/tests/odin/
+!/tests/odin/*.odin
+
+# Checksummed vendor assets and notices.
+!/src/vendor/
+!/src/vendor/manifest.json
+!/src/vendor/PROVENANCE.txt
+!/src/vendor/odin-LICENSE.txt
+!/src/vendor/ocr.worker.js
+!/src/vendor/tesseract.bundle.js
+
+# Project documentation and recorded evaluation inputs/results.
+!/docs/
+!/docs/evaluation.md
+!/docs/core-evaluation.json
+!/docs/odin-architecture.md
+!/docs/ollama-interpretation.md
+!/docs/source-storage.md
+!/docs/laptop-checklist.csv
+!/docs/reviewer-trial.csv
+!/docs/millie-research.md
+!/docs/millie-feasibility.json
+
+# Fictional fixtures and the reproducible synthetic screenshot pack.
+!/tests/fixtures/
+!/tests/fixtures/records.html
+!/tests/fixtures/retrieval-cases.json
+!/tests/fixtures/interpretation-probe.json
+!/tests/fixtures/source-manifest.json
+!/tests/fixtures/screenshot-quotes.json
+!/tests/fixtures/clinic-2018.png
+!/tests/fixtures/clinic-2018.txt
+!/tests/fixtures/operation-2019.png
+!/tests/fixtures/operation-2019.txt
+!/tests/fixtures/catheter-2023.png
+!/tests/fixtures/catheter-2023.txt
+!/tests/fixtures/synthetic-screenshots.zip
+!/tests/fixtures/synthetic-screenshots/
+!/tests/fixtures/synthetic-screenshots/README.txt
+!/tests/fixtures/synthetic-screenshots/manifest.json
+!/tests/fixtures/synthetic-screenshots/page-??.png
+!/tests/fixtures/synthetic-screenshots/page-??.txt

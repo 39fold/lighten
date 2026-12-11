@@ -1,0 +1,1132 @@
+/* Development browser harness, embedded only in reports/local/browser-check.html.
+ * Uses the actual WASM module, DOM, native image decoder and embedded OCR.
+ * Downloads are inspected as Blobs; OS save dialogs and the real window picker
+ * still require manual verification. No network or Node runtime is used.
+ */
+(async function () {
+  'use strict';
+  const result = document.createElement('pre');
+  result.id = 'browser-result'; result.dataset.status = 'running';
+  result.setAttribute('role', 'status'); document.body.prepend(result);
+  const findings = [], C = LightenCore, dictionary = LightenAssets.dictionary;
+  const harnessRevision = '2026-12-11.1';
+  const report = {
+    schema: 'lighten-browser-report/1', startedAt: new Date().toISOString(),
+    harnessRevision,
+    app: globalThis.LightenTestBuild || null,
+    build: LightenAssets.build, dictionarySha256: dictionary.sha256,
+    environment: environment(),
+    functional: { status: 'running', checks: findings, error: null },
+    timing: { status: 'not_run' }, manualChecks: {}, operatorNotes: '',
+  };
+  const $ = id => document.getElementById(id);
+  const assert = (ok, message) => { if (!ok) throw Error(message); };
+  const event = () => ({ preventDefault() {} });
+  const click = async id => { assert(!$(id).disabled, id + ' is disabled'); await $(id).onclick(event()); };
+  const submit = (id, submitter) => $(id).onsubmit({ ...event(), submitter: submitter ? $(submitter) : null });
+  const progress = stage => { report.functional.activeStage = stage; renderResult('RUNNING: ' + stage); };
+  const stage = async (name, action) => {
+    progress(name);
+    return withTimeout(Promise.resolve().then(action), name);
+  };
+  const passed = message => { findings.push(message); delete report.functional.activeStage; renderResult(); };
+  renderResult('RUNNING: starting checks');
+  const downloads = [], blobs = new Map();
+  const createURL = URL.createObjectURL.bind(URL), anchorClick = HTMLAnchorElement.prototype.click;
+  const downloadReport = document.createElement('button');
+  downloadReport.id = 'download-browser-report'; downloadReport.type = 'button';
+  downloadReport.textContent = 'Download test report'; result.after(downloadReport);
+  downloadReport.onclick = () => {
+    report.environmentAtDownload = environment(); publish();
+    const url = createURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'lighten-browser-report.json';
+    document.body.append(link);
+    // This control must work while functional tests intercept app downloads.
+    anchorClick.call(link); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+  };
+  URL.createObjectURL = blob => { const url = createURL(blob); blobs.set(url, blob); return url; };
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.download && blobs.has(this.href)) downloads.push(blobs.get(this.href));
+    else anchorClick.call(this);
+  };
+  const newCase = async (reference = 'SYN-BROWSER') => {
+    if (!$('reset').disabled && !$('case-info').hidden && $('case-info').textContent) await click('reset');
+    $('reference').value = reference; $('procedure-date').value = '2025-04-29';
+    await submit('case-form');
+    assert($('error-summary').hidden, $('error-summary').textContent);
+  };
+  const imageURL = (lines, width = 1200, height = 720) => {
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = 'black'; ctx.font = '28px sans-serif';
+    lines.forEach((line, index) => ctx.fillText(line, 35, 65 + index * 65));
+    return canvas.toDataURL('image/png');
+  };
+  const upload = async url => {
+    const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
+    const file = new File([bytes], 'fictional.png', { type: 'image/png' });
+    await $('image-file').onchange({ target: { files: [file] } });
+  };
+  const read = async (lines, documentId) => {
+    if (!$('review-panel').hidden) await click('add-more');
+    await upload(imageURL(lines));
+    $('document-id').value = documentId; $('document-date').value = '2025-04-29';
+    $('relation').value = 'procedure'; $('same-patient').checked = true;
+    await submit('capture-form');
+    assert($('error-summary').hidden, $('error-summary').textContent);
+    assert(!$('review-panel').hidden, 'OCR did not reach review');
+  };
+  const openField = label => {
+    $('field-navigation').open = true;
+    const button = [...document.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === label);
+    assert(button, 'Missing field control ' + label); button.click();
+  };
+  const chooseProposal = value => {
+    const option = [...$('proposal-rows').querySelectorAll('.proposal-option')].find(input => input.value === value);
+    assert(option, 'Missing evidence-linked proposal ' + value);
+    option.click();
+    return option;
+  };
+  const sourceWordingButton = (candidateId, selected = false) => {
+    const control = [...document.querySelectorAll(selected ? '.use-selected-wording' : '.use-source-wording')]
+      .find(button => button.dataset.candidateId === candidateId);
+    assert(control, 'Missing source-wording action for candidate ' + candidateId);
+    return control;
+  };
+  const selectQuoteRange = (quote, start, end) => {
+    const walker = document.createTreeWalker(quote, NodeFilter.SHOW_TEXT);
+    let node, position = 0, first, last;
+    while ((node = walker.nextNode())) {
+      const next = position + node.textContent.length;
+      if (!first && start >= position && start < next) first = { node, offset: start - position };
+      if (end > position && end <= next) { last = { node, offset: end - position }; break; }
+      position = next;
+    }
+    assert(first && last, 'Synthetic selection lies outside the rendered quote');
+    const range = document.createRange();
+    range.setStart(first.node, first.offset); range.setEnd(last.node, last.offset);
+    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  };
+  // Tests intentionally replace synthetic cases without interactive confirmation.
+  const originalConfirm = window.confirm; window.confirm = () => true;
+  try {
+    assert(await withTimeout(Promise.resolve('ready'), 'resolved test operation') === 'ready', 'A completed wait lost its result');
+    let waitError;
+    try { await withTimeout(new Promise(() => {}), 'synthetic stalled media', 1); }
+    catch (error) { waitError = error; }
+    assert(waitError?.message === 'Timed out: synthetic stalled media', 'A stalled wait did not identify its stage');
+    assert(warmP95([]) === null && warmP95([{ elapsedMs: 100000 }]) === null, 'Missing warm samples produced a percentile');
+    const percentileSamples = [{ elapsedMs: 100000 }, ...Array.from({ length: 20 }, (_, index) => ({ elapsedMs: 20 - index }))];
+    assert(warmP95(percentileSamples) === 19 && percentileSamples[1].elapsedMs === 20, 'Warm p95 must exclude the cold read and preserve sample order');
+    const unicodeReport = { note: 'Fictional report — α', functional: { status: 'running' } };
+    assert(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encodeReport(unicodeReport)), character => character.charCodeAt(0)))).note === unicodeReport.note, 'Report encoding lost Unicode');
+    passed('Report encoding preserves Unicode; warm p95 excludes cold reads and requires warm samples');
+    assert(WebAssembly.Module.imports(new WebAssembly.Module(Uint8Array.from(atob(LightenAssets.engineWasm), c => c.charCodeAt(0)))).length === 0, 'Engine unexpectedly imports host services');
+
+    // The same Odin workflow is exercised through the actual browser bridge.
+    let workflowCase = C.newCase(dictionary, 'SYN-ODIN-WORKFLOW', '2025-04-29');
+    let workflowState = C.workflowNew();
+    let workflowResult = C.workflow(workflowCase, workflowState, { action: 'navigate', target: 'review' }, {});
+    workflowState = workflowResult.state;
+    assert(workflowResult.record === null && workflowResult.view.total === 32 && workflowResult.view.remaining === 32,
+      'A workflow query returned case metadata or changed review progress');
+    const workflowDecision = { status: 'unknown', value: '', code: '', evidence: [], reviewer: 'SR', note: 'Synthetic incomplete record.' };
+    workflowResult = C.workflow(workflowCase, workflowState, { action: 'approval_check', decision: workflowDecision }, {});
+    assert(!workflowResult.changed && workflowResult.record === null, 'Preapproval validation approved a field');
+    workflowResult = C.workflow(workflowCase, workflowState, { action: 'approve', decision: workflowDecision }, { processing: true });
+    assert(workflowResult.error && !workflowResult.changed, 'Pending reads bypassed the Odin approval gate');
+    workflowResult = C.workflow(workflowCase, workflowState, { action: 'approve', decision: workflowDecision, advance: true }, {});
+    assert(workflowResult.changed && workflowResult.view.unknown === 1 && workflowResult.state.reviewer === 'SR',
+      'An explicit Odin action failed to approve exactly one decision and retain same-case initials');
+    const otherWorkflowCase = C.newCase(dictionary, 'SYN-OTHER-WORKFLOW', '2025-04-29');
+    const isolated = C.workflow(otherWorkflowCase, { ...workflowResult.state, reviewRequested: true, correcting: true }, { action: 'finish_review' }, {});
+    assert(!isolated.navigated && !isolated.state.reviewRequested && !isolated.state.correcting && !isolated.state.reviewer,
+      'A stale workflow carried reviewer identity or navigation into another case');
+    const controls = C.workflowControls({ hasCase: true, session: { mode: 'reading', pending: 0, processing: false, reason: '', viewStatus: '' } });
+    assert(controls.controls.find(control => control.id === 'approve-next').disabled &&
+      !controls.controls.find(control => control.id === 'go-review').disabled,
+    'Odin control state lost the collection-to-review boundary');
+    passed('Odin owns review state, bounded query responses, explicit approval and control eligibility; stale case state cannot carry initials or pending navigation');
+
+    // Exercise reopening before OCR so loading/navigation failures are isolated.
+    let restoreCase = C.newCase(dictionary, 'SYN-RESTORE', '2025-04-29');
+    restoreCase = C.saveDraft(restoreCase, '2.03', {
+      status: 'accepted', value: '65.2 kg', code: '', evidence: [], reviewer: 'SR', note: '',
+    });
+    const restoreFile = new File([C.serializeJSON(restoreCase)], 'restore.json', { type: 'application/json' });
+    const readFileText = restoreFile.text.bind(restoreFile);
+    let finishLoading;
+    const loading = new Promise(resolve => { finishLoading = resolve; });
+    restoreFile.text = async () => { await loading; return readFileText(); };
+    const reopening = $('restore').onchange({ target: { files: [restoreFile] } });
+    try {
+      assert($('restore').disabled && $('new-case').disabled, 'Case controls remained enabled during loading');
+      assert($('review-panel').hidden && !$('open-panel').hidden, 'Navigation occurred before the file finished loading');
+    } finally { finishLoading(); await reopening; }
+    assert($('error-summary').hidden, 'Reopening failed: ' + $('error-summary').textContent);
+    assert(!$('review-panel').hidden && $('open-panel').hidden, 'Reopening did not enter Review automatically');
+    assert(document.activeElement === $('review-heading'), 'Reopening did not focus the Review heading');
+    assert(!$('restore').disabled && !$('save-session').disabled, 'Loading did not release the case controls');
+    assert($('field-heading').textContent.startsWith('2.03 ') && $('value').value === '65.2 kg', 'Reopening did not select the saved draft');
+    assert($('field-state').textContent === 'Unconfirmed edit', 'Reopening promoted the saved draft to a confirmation');
+    assert($('step-review').getAttribute('aria-current') === 'step', 'Review navigation was not updated');
+    await click('reset');
+
+    const unreadableFile = new File([], 'unreadable.json', { type: 'application/json' });
+    unreadableFile.text = async () => { throw Error('Synthetic file read failure'); };
+    for (const file of [new File(['{'], 'invalid.json', { type: 'application/json' }), unreadableFile]) {
+      await $('restore').onchange({ target: { files: [file] } });
+      assert(!$('error-summary').hidden, 'Failed import did not report an error');
+      assert(!$('open-panel').hidden && $('review-panel').hidden, 'Failed import navigated to Review');
+      assert(!$('restore').disabled && !$('new-case').disabled, 'Failed import left loading controls locked');
+      assert(!$('case-info').textContent, 'Failed import installed a case');
+    }
+    passed('Saved-case reopening waits for loading, selects the draft and enters Review; failed reads/imports unlock controls without navigating');
+
+    await newCase();
+    await read(['Fictional training record.', 'Weight: 64.2 kg.', 'Weight: 64.2 kg.'], 'Repeated findings');
+    openField('Review 2.03 Weight');
+    assert($('value').value === '64.2 kg' && document.querySelector('.evidence-checkbox:checked'),
+      'Repeated identical findings prevented a source-linked prepared value');
+    $('reviewer').value = 'SR';
+    await submit('review-form');
+    assert($('field-state').textContent === 'Confirmed', 'Confirmation failed');
+    await click('save-session');
+    const serialized = await downloads.at(-1).text(), saved = JSON.parse(serialized);
+    assert(saved.captures[0].words.length > 0, 'OCR did not provide coordinates');
+    assert(saved.candidates.every(candidate => new Set(candidate.captureIds).size === candidate.captureIds.length), 'Repeated source reference');
+    assert(C.caseStats(saved).bytes === encoderLength(C.serializeJSON(saved)), 'Incorrect serialized byte budget');
+    await click('reset');
+    await $('restore').onchange({ target: { files: [new File([serialized], 'case.json', { type: 'application/json' })] } });
+    assert($('error-summary').hidden, $('error-summary').textContent);
+    openField('Review 2.03 Weight');
+    assert($('field-state').textContent === 'Confirmed', 'Restore lost confirmation');
+    passed('Embedded WASM + actual OCR: repeated sentences, coordinates, confirmation and save/reopen');
+
+    // A failed draft write must leave stale export blocked until explicit discard.
+    const originalDraftWorkflow = C.workflow;
+    await click('change-proposal');
+    try {
+      C.workflow = (...args) => { if (args[2].action === 'edit') throw Error('Case is too large.'); return originalDraftWorkflow(...args); };
+      $('value').value = '65.2 kg'; $('value').dispatchEvent(new Event('input', { bubbles: true }));
+      assert($('export-csv').disabled, 'A failed draft enabled stale export');
+      await click('discard-edit');
+    } finally { C.workflow = originalDraftWorkflow; }
+    assert($('value').value === '64.2 kg', 'Discard did not restore the confirmation');
+    passed('Failed draft storage blocks export until discarded');
+
+    await newCase('SYN-GUIDED-REVIEW');
+    await read(['Fictional training record.', 'Weight: 64.2 kg.', 'Height: 172 cm.'], 'Guided review');
+    assert($('field-heading').textContent.startsWith('2.03 '), 'Review did not start with collected evidence');
+    assert(!$('field-navigation').open && $('field-position').textContent.includes('awaiting review'), 'Guided review did not focus on the current field');
+    assert($('correction-editor').hidden && $('value').value === '64.2 kg' && $('decision').value === 'accepted',
+      'A supported single proposal did not prefill the decision with its correction inputs hidden');
+    assert(!$('reviewer-entry').hidden && !$('reviewer').value, 'A new case inherited reviewer initials');
+    const weightProposal = $('proposal-rows').querySelector('.proposal-option:checked');
+    assert(weightProposal?.value === '64.2 kg' && weightProposal.dataset.candidateId &&
+      document.querySelector('.evidence-checkbox:checked')?.value === weightProposal.dataset.candidateId,
+    'The prepared value lost its exact supporting passage');
+    assert(weightProposal.type === 'radio' && weightProposal.labels.length > 0 && weightProposal.getAttribute('aria-describedby'),
+      'Proposal selection is missing a native label or evidence description');
+    for (const id of weightProposal.getAttribute('aria-describedby').split(/\s+/))
+      assert($(id), 'Proposal description points to a missing source element: ' + id);
+    for (const id of ['change-proposal', 'next-field'])
+      assert($(id).tagName === 'BUTTON' && $(id).type === 'button', id + ' can accidentally submit the approval form');
+    const beforeGuidedApproval = C.workflow;
+    let guidedApprovals = 0;
+    C.workflow = (...args) => { const result = beforeGuidedApproval(...args); if (args[2].action === 'approve' && result.changed && !result.error) guidedApprovals++; return result; };
+    try {
+      const linkedSource = $('proposal-rows').querySelector('.proposal-source');
+      assert(linkedSource && linkedSource.type === 'button' && linkedSource.getAttribute('aria-label'),
+        'The proposal has no accessible source-inspection button');
+      linkedSource.click();
+      assert(guidedApprovals === 0 && /Guided review/.test($('review-source-name').textContent),
+        'Inspecting a proposal source approved a field or opened a different document');
+      await click('export-csv');
+      assert(!(await downloads.at(-1).text()).includes('"accepted","64.2 kg"'), 'Automatic prefill reached export before approval');
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 0 && document.activeElement === $('reviewer'), 'Missing initials advanced or confirmed the field');
+      $('reviewer').value = 'SR'; $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+      await click('next-field');
+      assert(guidedApprovals === 0 && $('field-heading').textContent.startsWith('2.03b ') && document.activeElement === $('field-heading'),
+        'Defer approved a field, ignored the evidence queue or lost keyboard focus');
+      assert($('correction-editor').hidden && $('value').value === '172 cm', 'The next supported field did not prepare its own proposal');
+      assert($('reviewer-entry').hidden && !$('reviewer-summary').hidden && /SR/.test($('reviewer-summary').textContent),
+        'Reviewer initials were not reused visibly within the same case');
+      openField('Review 2.03 Weight');
+      assert($('value').value === '64.2 kg' && $('field-state').textContent === 'Unconfirmed edit', 'Deferring lost the unapproved proposal draft');
+      await click('export-csv');
+      assert(!(await downloads.at(-1).text()).includes('"accepted","64.2 kg"'), 'A deferred proposal reached export');
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 1 && $('field-heading').textContent.startsWith('2.03b ') && $('reviewer').value === 'SR',
+        'Approve & next failed to confirm once, select evidence next or reuse initials');
+      assert(document.activeElement === $('field-heading') && $('review-progress').value === 1, 'Approval did not update focus and progress');
+      await click('change-proposal');
+      assert(!$('correction-editor').hidden && document.activeElement === $('value'), 'Change did not reveal correction inputs and focus the value');
+      $('value').value = '173 cm'; $('value').dispatchEvent(new Event('input', { bubbles: true }));
+      assert(guidedApprovals === 1 && $('field-state').textContent === 'Unconfirmed edit', 'Changing a proposal recorded an approval');
+      await click('export-csv');
+      assert(!(await downloads.at(-1).text()).includes('"accepted","173 cm"'), 'A correction reached export before approval');
+      const heightSource = document.querySelector('.evidence-checkbox:checked');
+      heightSource.checked = false; heightSource.onchange();
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 1 && $('field-heading').textContent.startsWith('2.03b ') && !$('error-summary').hidden,
+        'A correction without supporting evidence advanced or confirmed');
+      heightSource.checked = true; heightSource.onchange();
+      $('decision').value = 'unknown'; $('decision').onchange();
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 1 && $('field-heading').textContent.startsWith('2.03b '), 'Unknown without a reason advanced or confirmed');
+      await click('change-reviewer');
+      assert(!$('reviewer-entry').hidden && document.activeElement === $('reviewer'), 'Changing reused initials did not reveal and focus their input');
+      $('reviewer').value = 'AB'; $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+      $('review-note').value = 'Synthetic workflow test: insufficient information for this decision.';
+      $('review-note').dispatchEvent(new Event('input', { bubbles: true }));
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 2 && $('field-heading').textContent.startsWith('2.01 ') && $('review-progress').value === 2,
+        'Unknown with a reason failed to advance to the remaining fields');
+      await click('save-session');
+      let almostDone = JSON.parse(await downloads.at(-1).text());
+      assert(almostDone.fields.find(field => field.field === '2.03').reviewer === 'SR' &&
+        almostDone.fields.find(field => field.field === '2.03b').reviewer === 'AB',
+      'Changing reused initials modified a previous approval or failed to identify the current reviewer');
+      // Seed a nearly finished fictional case to exercise the final explicit action.
+      for (const f of almostDone.fields) if (f.status === 'unreviewed' && f.field !== '2.01')
+        almostDone = C.reviewField(almostDone, f.field, {
+          status: 'unknown', value: '', code: '', evidence: [], reviewer: 'SR', note: 'Synthetic fixture: information unavailable.',
+        });
+      const almostDoneFile = new File([C.serializeJSON(almostDone)], 'guided.json', { type: 'application/json' });
+      await click('reset');
+      await $('restore').onchange({ target: { files: [almostDoneFile] } });
+      assert($('error-summary').hidden && $('field-heading').textContent.startsWith('2.01 ') && $('review-progress').value === 31,
+        'Reopening did not select the remaining decision');
+      assert($('correction-editor').hidden && !$('proposal-rows').querySelector('.proposal-option:checked'),
+        'A field without evidence received a prepared finding or visible correction inputs');
+      await click('change-proposal');
+      $('decision').value = 'unknown'; $('decision').onchange();
+      $('reviewer').value = 'SR'; $('review-note').value = 'Synthetic fixture: information unavailable.';
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 3 && $('review-progress').value === 32 && !$('review-complete').hidden,
+        'The final explicit approval did not complete the review');
+      assert(document.activeElement === $('review-complete'), 'Completed review did not focus the save guidance');
+      await click('change-proposal');
+      $('review-note').value = 'Reconsidering this synthetic decision.';
+      $('review-note').dispatchEvent(new Event('input', { bubbles: true }));
+      assert($('review-progress').value === 31 && $('review-complete').hidden && guidedApprovals === 3,
+        'An unfinished edit was counted as approved');
+    } finally { C.workflow = beforeGuidedApproval; }
+    passed('Evidence-linked proposals prefill without approval; Change reveals corrections; Defer preserves drafts; initials stay case-scoped and each approval advances exactly one field');
+
+    // Controlled transcripts isolate copying/selection from OCR recognition.
+    // The browser still decodes each real synthetic PNG before installing it.
+    await click('reset');
+    let wordingCase = C.newCase(dictionary, 'SYN-SOURCE-WORDING', '2025-04-29');
+    const unsafeWording = '🫀 No coronary compression was seen; vessel perforation remains possible.\nFollow-up is planned.';
+    const safeWording = '🫀 Coronary compression was documented during catheterisation.';
+    const addWordingSource = (text, documentId) => {
+      const added = C.addCapture(wordingCase, {
+        image: imageURL(text.split('\n')), width: 1200, height: 720,
+        documentId, documentDate: '2025-04-29', relation: 'procedure', text,
+        words: [], confidence: 99, samePatient: true,
+      });
+      wordingCase = added.record;
+      return wordingCase.captures.at(-1).id;
+    };
+    const unsafeCapture = addWordingSource(unsafeWording, 'Qualified fictional finding');
+    const unsafeAttached = C.attachEvidence(wordingCase, '7.05', unsafeCapture, unsafeWording);
+    wordingCase = unsafeAttached.record;
+    const unsafeCandidateId = unsafeAttached.candidateId;
+    const safeCapture = addWordingSource(safeWording, 'Unqualified fictional finding');
+    const safeAttached = C.attachEvidence(wordingCase, '7.05', safeCapture, safeWording);
+    wordingCase = safeAttached.record;
+    const safeCandidateId = safeAttached.candidateId;
+    addWordingSource('Weight: 64.2 kg.\nHeight: 172 cm.\nA 25 mm valve was implanted.\nThe defect size was 18 mm.', 'Fictional measured values');
+    wordingCase = C.saveDraft(wordingCase, '7.05', {
+      status: 'accepted', value: 'Earlier operator draft', code: 'SYN-UNVERIFIED',
+      evidence: [unsafeCandidateId], reviewer: 'SR', note: 'Check the source limitations.',
+    });
+    const wordingFile = new File([C.serializeJSON(wordingCase)], 'source-wording.json', { type: 'application/json' });
+    await $('restore').onchange({ target: { files: [wordingFile] } });
+    assert($('error-summary').hidden, $('error-summary').textContent);
+    openField('Review 7.05 Catheter Complications');
+    const beforeWordingApproval = C.workflow;
+    let wordingApprovals = 0;
+    C.workflow = (...args) => { const result = beforeWordingApproval(...args); if (args[2].action === 'approve' && result.changed && !result.error) wordingApprovals++; return result; };
+    try {
+      const useFull = sourceWordingButton(unsafeCandidateId);
+      assert(useFull.type === 'button' && useFull.getAttribute('aria-label'), 'Full-passage preparation is not an accessible non-submit action');
+      await useFull.onclick(event());
+      assert(wordingApprovals === 0 && $('value').value === unsafeWording && !$('code').value && $('correction-editor').hidden,
+        'Copying full source wording changed qualifiers, retained a code, opened correction inputs or approved a field');
+      assert($('review-note').value.includes(C.sourceWordingNote()) && $('review-note').value.includes('Check the source limitations.') &&
+        document.querySelector('.evidence-checkbox:checked')?.value === unsafeCandidateId,
+      'Free-text preparation lost its label, earlier note or exact candidate link');
+      assert(document.activeElement === $('proposal-summary') && /Qualified fictional finding/.test($('review-source-name').textContent),
+        'Prepared source wording lost its summary focus or original image link');
+      await click('export-csv');
+      assert(!(await downloads.at(-1).text()).includes('"accepted","' + unsafeWording.replace(/"/g, '""') + '"'),
+        'Copied source wording reached export without approval');
+      const unsafeQuote = $('quote-' + unsafeCandidateId);
+      const unsafeStart = unsafeQuote.textContent.indexOf('coronary compression');
+      selectQuoteRange(unsafeQuote, unsafeStart, unsafeStart + 'coronary compression'.length);
+      await sourceWordingButton(unsafeCandidateId, true).onclick(event());
+      assert($('value').value === unsafeWording && wordingApprovals === 0 &&
+        /full|entire/i.test(unsafeQuote.closest('.candidate').querySelector('.source-wording-feedback').textContent),
+      'A short selection dropped negation/uncertainty or failed to explain why the full passage is needed');
+      const safeQuote = $('quote-' + safeCandidateId);
+      const safeStart = safeQuote.textContent.indexOf('Coronary compression');
+      const selectedWording = 'Coronary compression was documented';
+      selectQuoteRange(safeQuote, safeStart, safeStart + selectedWording.length);
+      await sourceWordingButton(unsafeCandidateId, true).onclick(event());
+      assert($('value').value === unsafeWording && wordingApprovals === 0,
+        'A selection from a different candidate replaced the current evidence');
+      const crossQuote = document.createRange();
+      crossQuote.setStart(unsafeQuote.firstChild, 0);
+      crossQuote.setEnd(safeQuote.lastChild, safeQuote.lastChild.textContent.length);
+      window.getSelection().removeAllRanges(); window.getSelection().addRange(crossQuote);
+      await sourceWordingButton(unsafeCandidateId, true).onclick(event());
+      assert($('value').value === unsafeWording && wordingApprovals === 0,
+        'A selection spanning different candidate passages replaced the current evidence');
+      selectQuoteRange(safeQuote, safeStart, safeStart + selectedWording.length);
+      const useSelected = sourceWordingButton(safeCandidateId, true);
+      assert(useSelected.type === 'button' && useSelected.getAttribute('aria-label') && useSelected.getAttribute('aria-describedby'),
+        'Selected-text preparation is not an accessible non-submit action');
+      useSelected.onpointerdown({ button: 0 });
+      // Button focus can clear a visible selection; its exact range must survive.
+      window.getSelection().removeAllRanges();
+      await useSelected.onclick({ ...event(), detail: 1 });
+      assert($('value').value === selectedWording && !$('code').value && wordingApprovals === 0 &&
+        document.querySelector('.evidence-checkbox:checked')?.value === safeCandidateId,
+      'A Unicode-offset selection copied the wrong source text, kept a code or recorded approval');
+      await click('next-field'); await click('save-session');
+      const wordingSaved = JSON.parse(await downloads.at(-1).text());
+      const wordingDraft = wordingSaved.drafts.find(draft => draft.field === '7.05');
+      assert(wordingDraft.value === selectedWording && wordingDraft.evidence.join() === safeCandidateId &&
+        wordingSaved.fields.find(field => field.field === '7.05').status === 'unreviewed',
+      'Deferring source wording lost its exact draft provenance or confirmed it');
+      for (const [fieldId, candidateId, selection] of [
+        ['2.03', safeCandidateId, null], ['7.05', 'missing-source-candidate', null],
+        ['7.05', safeCandidateId, { start: 1, end: safeStart + selectedWording.length }],
+        ['7.05', safeCandidateId, { end: safeStart + selectedWording.length }],
+        ['7.05', safeCandidateId, { start: safeStart, end: safeStart + 0.5 }],
+        ['7.05', safeCandidateId, { start: safeStart, end: safeStart + selectedWording.length, text: 'Invented replacement' }],
+      ]) {
+        let rejected = false;
+        try { C.prepareSourceWording(wordingSaved, fieldId, candidateId, selection, 'SR'); } catch { rejected = true; }
+        assert(rejected, 'Source wording accepted wrong ownership, a missing candidate, a split surrogate or a malformed range');
+      }
+      await click('reset');
+      await $('restore').onchange({ target: { files: [new File([JSON.stringify(wordingSaved)], 'deferred-wording.json', { type: 'application/json' })] } });
+      openField('Review 7.05 Catheter Complications');
+      assert($('value').value === selectedWording && $('field-state').textContent === 'Unconfirmed edit' &&
+        $('review-note').value.includes(C.sourceWordingNote()), 'Reopening lost or promoted the deferred free-text proposal');
+      for (const label of ['Review 2.03 Weight', 'Review 2.03b Height', 'Review 5.04 Device Size', 'Review 7.01 Vessel or Defect Size']) {
+        openField(label);
+        assert(!document.querySelector('.use-source-wording, .use-selected-wording'),
+          'A structured measurement field exposed free-text fallback: ' + label);
+      }
+    } finally { C.workflow = beforeWordingApproval; window.getSelection().removeAllRanges(); }
+    passed('Source wording copies full context or exact safe selections without retyping, coding or approval; qualifiers, Unicode ranges, provenance and deferred drafts survive; structured measurements retain their validation');
+
+    await click('reset');
+    const intact = JSON.parse(serialized);
+    const headerOnly = 'data:image/png;base64,' + btoa(atob(intact.captures[0].image.split(',')[1]).slice(0, 33));
+    const invalidSources = [
+      { ...intact, captures: [{ ...intact.captures[0], image: 'data:image/png;base64,AAAA' }] },
+      { ...intact, captures: [{ ...intact.captures[0], image: headerOnly }] },
+      { ...intact, captures: [{ ...intact.captures[0], width: intact.captures[0].width - 1 }] },
+      { ...intact, captures: [...intact.captures, { ...intact.captures[0], id: 'corrupt-later', image: headerOnly }] },
+    ];
+    for (const invalid of invalidSources) {
+      await $('restore').onchange({ target: { files: [new File([JSON.stringify(invalid)], 'broken-source.json', { type: 'application/json' })] } });
+      assert(!$('error-summary').hidden, 'Invalid source image did not report an error');
+      assert(!$('open-panel').hidden && $('review-panel').hidden && !$('case-info').textContent,
+        'A case with an invalid source became available for review/export');
+      assert(!$('restore').disabled && !$('new-case').disabled, 'Source validation left controls locked');
+    }
+    // Hold the first native decode: later sources must wait, and the case must
+    // remain unavailable until every source has decoded with matching dimensions.
+    const twoSources = { ...intact, captures: [...intact.captures, { ...intact.captures[0], id: 'second-valid-source' }] };
+    const originalSourceDecode = Image.prototype.decode;
+    let releaseSource, sourceStarted, decodeCount = 0;
+    const sourceReady = new Promise(resolve => { sourceStarted = resolve; });
+    const sourceGate = new Promise(resolve => { releaseSource = resolve; });
+    Image.prototype.decode = async function () {
+      if (decodeCount++ === 0) { sourceStarted(); await sourceGate; }
+      return originalSourceDecode.call(this);
+    };
+    try {
+      const reopeningSources = $('restore').onchange({ target: { files: [new File([JSON.stringify(twoSources)], 'intact-sources.json', { type: 'application/json' })] } });
+      try {
+        await sourceReady;
+        assert(decodeCount === 1 && !$('case-info').textContent && $('review-panel').hidden,
+          'Source decoding was concurrent or installed a partial case');
+        assert($('export-csv').disabled && $('restore').disabled, 'Source validation unlocked controls early');
+      } finally { releaseSource(); await reopeningSources; }
+      assert(decodeCount === 2 && !$('review-panel').hidden && $('error-summary').hidden,
+        'An intact case did not recover after failed source imports');
+      openField('Review 2.03 Weight');
+      assert($('field-state').textContent === 'Confirmed', 'Valid source validation lost the confirmation');
+    } finally { Image.prototype.decode = originalSourceDecode; }
+    passed('Imported sources decode sequentially before Review; invalid image data, dimensions and later sources reject the entire import');
+
+    progress('Sharing: preparing synthetic streams');
+    const savedShare = navigator.mediaDevices.getDisplayMedia;
+    const savedPlay = $('screen-video').play;
+    const sharingCanvas = document.createElement('canvas'); sharingCanvas.width = 1200; sharingCanvas.height = 720;
+    sharingCanvas.getContext('2d').fillRect(0, 0, 1200, 720);
+    const sharedStreams = [];
+    const sharedStream = () => { const value = sharingCanvas.captureStream(2); sharedStreams.push(value); return value; };
+    // A static canvas may not supply a frame to a later captureStream consumer.
+    // Draw after attachment as well; keep real video playback in this test.
+    let frame = 0;
+    const frameTimer = setInterval(() => {
+      const context = sharingCanvas.getContext('2d');
+      context.fillStyle = frame++ % 2 ? '#000' : '#fff';
+      context.fillRect(0, 0, 1, 1);
+      for (const value of sharedStreams)
+        for (const track of value.getVideoTracks())
+          if (track.readyState === 'live') track.requestFrame?.();
+    }, 100);
+    let finishOldPicker, rejectOldPicker, finishPlay;
+    const beginPicker = () => {
+      navigator.mediaDevices.getDisplayMedia = () => new Promise((resolve, reject) => {
+        finishOldPicker = resolve; rejectOldPicker = reject;
+      });
+      return click('share-screen');
+    };
+    try {
+      await stage('Sharing: close the imported case and open the first test case', () => newCase('SYN-PICKER-OLD'));
+      const closingPicker = beginPicker();
+      assert($('share-screen').disabled && !$('stop-sharing').disabled, 'Pending picker cannot be stopped');
+      await stage('Sharing: close the case with a pending picker', () => click('reset'));
+      await stage('Sharing: open a case before the old picker completes', () => newCase('SYN-PICKER-NEW'));
+      const lateStream = sharedStream(); finishOldPicker(lateStream);
+      await stage('Sharing: late picker after case closure', () => closingPicker);
+      assert(lateStream.getTracks().every(track => track.readyState === 'ended') && !$('screen-video').srcObject,
+        'A late picker attached a stream after its case closed');
+      assert($('error-summary').hidden && $('case-info').textContent.startsWith('SYN-PICKER-NEW'), 'Late picker affected the new case');
+
+      const stoppedPicker = beginPicker();
+      await stage('Sharing: stop a pending picker', () => click('stop-sharing'));
+      const stoppedStream = sharedStream(); finishOldPicker(stoppedStream);
+      await stage('Sharing: picker cancelled by Stop sharing', () => stoppedPicker);
+      assert(stoppedStream.getTracks().every(track => track.readyState === 'ended') && !$('screen-video').srcObject,
+        'Stop sharing did not invalidate the pending picker');
+
+      const rejectedPicker = beginPicker();
+      await stage('Sharing: stop the picker that will fail later', () => click('stop-sharing'));
+      const currentStream = sharedStream();
+      navigator.mediaDevices.getDisplayMedia = async () => currentStream;
+      await stage('Sharing: current sharing preview', () => click('share-screen'));
+      rejectOldPicker(Error('Old synthetic picker denied'));
+      await stage('Sharing: obsolete picker rejection', () => rejectedPicker);
+      assert($('screen-video').srcObject === currentStream && currentStream.getTracks().every(track => track.readyState === 'live') && $('error-summary').hidden,
+        'An obsolete picker failure stopped the newer sharing request');
+      const oldTrack = currentStream.getVideoTracks()[0];
+      await stage('Sharing: stop the current stream', () => click('stop-sharing'));
+
+      let playStarted;
+      const playGate = new Promise(resolve => { finishPlay = resolve; });
+      const playReady = new Promise(resolve => { playStarted = resolve; });
+      $('screen-video').play = () => { playStarted(); return playGate; };
+      const waitingStream = sharedStream(); navigator.mediaDevices.getDisplayMedia = async () => waitingStream;
+      const waitingForPlay = click('share-screen');
+      await stage('Sharing: controlled video playback starting', () => playReady);
+      await stage('Sharing: close the case while playback is pending', () => click('reset'));
+      await stage('Sharing: open the replacement playback case', () => newCase('SYN-PLAY-NEW'));
+      $('screen-video').play = savedPlay;
+      const newerStream = sharedStream(); navigator.mediaDevices.getDisplayMedia = async () => newerStream;
+      await stage('Sharing: new sharing preview after case change', () => click('share-screen'));
+      finishPlay();
+      await stage('Sharing: obsolete video playback completion', () => waitingForPlay);
+      oldTrack.dispatchEvent(new Event('ended'));
+      assert(waitingStream.getTracks().every(track => track.readyState === 'ended') && $('screen-video').srcObject === newerStream,
+        'Obsolete video playback or ended event replaced the current stream');
+      assert(newerStream.getTracks().every(track => track.readyState === 'live') && $('error-summary').hidden,
+        'Obsolete sharing callbacks stopped the current stream');
+    } finally {
+      clearInterval(frameTimer);
+      finishPlay?.();
+      $('screen-video').play = savedPlay;
+      $('stop-sharing').onclick();
+      for (const value of sharedStreams) for (const track of value.getTracks()) track.stop();
+      navigator.mediaDevices.getDisplayMedia = savedShare;
+    }
+    passed('Sharing requests belong to their case; stop, closure, obsolete failures, playback and ended events preserve the current stream');
+
+    await newCase();
+    await read(['Planned procedures:', 'ASD closure.', 'VSD closure.'], 'Fictional plan');
+    openField('Review 3.07 Type of Procedure');
+    assert(/Planned procedures/i.test($('candidates').textContent), 'OCR heading was lost');
+    assert(/Check planned event/.test($('candidates').textContent), 'Planned event was not flagged');
+    assert($('field-state').textContent === 'Needs review', 'Suggestion became confirmed');
+    passed('Actual OCR preserves section headings and the review boundary');
+
+    await newCase();
+    await read(['The investigation found no evidence of'], 'Scrolling fragments');
+    await read(['endocarditis. Follow-up is arranged.'], 'Scrolling fragments');
+    openField('Review 2.07 Comorbid Conditions');
+    assert(/Capture boundary/.test($('candidates').textContent), 'Missing boundary warning');
+    await click('enlarge-source'); await click('previous-source');
+    assert(/no evidence of/i.test($('source-text').textContent), 'Preceding qualifier is inaccessible');
+    await click('next-source');
+    assert(/endocarditis/i.test($('source-text').textContent), 'Next view is inaccessible');
+    await click('close-source');
+    passed('Scrolling excerpts remain separate and adjacent captured views expose qualifiers');
+
+    for (const stage of [0, 1]) {
+      await newCase(); await upload(imageURL(['First selected image.']));
+      $('crop-w').value = 64; $('crop-h').value = 64;
+      const originalDecode = Image.prototype.decode;
+      let calls = 0, release, started;
+      const pending = new Promise(resolve => { started = resolve; });
+      Image.prototype.decode = function () {
+        if (calls++ === stage) {
+          started();
+          return new Promise((resolve, reject) => { release = () => originalDecode.call(this).then(resolve, reject); });
+        }
+        return originalDecode.call(this);
+      };
+      try {
+        const crop = $('apply-crop').onclick(event()); await pending;
+        await upload(imageURL(['Newer selected image.']));
+        const replacement = $('pending-image').src;
+        await release(); await crop;
+        assert($('pending-image').src === replacement, 'An old crop replaced the newer image');
+        assert($('error-summary').hidden, $('error-summary').textContent);
+        assert(!$('same-patient').checked, 'Replacement kept old case confirmation');
+      } finally { Image.prototype.decode = originalDecode; }
+    }
+    passed('Native image/canvas crop races preserve the newer image at both decoding stages');
+
+    await newCase(); await upload(imageURL([]));
+    $('document-id').value = 'Blank fictional image'; $('same-patient').checked = true;
+    await submit('capture-form');
+    assert(/read enough text/.test($('error-summary').textContent), 'Blank image did not report failed OCR');
+    const originalShare = navigator.mediaDevices.getDisplayMedia;
+    const canvas = document.createElement('canvas'); canvas.width = 2560; canvas.height = 1600;
+    const ctx = canvas.getContext('2d');
+    const paintWeight = weight => {
+      ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'black'; ctx.font = '60px sans-serif'; ctx.fillText('Weight: ' + weight + ' kg.', 200, 300);
+    };
+    paintWeight('64.2');
+    let syntheticStream;
+    navigator.mediaDevices.getDisplayMedia = async () => syntheticStream = canvas.captureStream(2);
+    const mediaTimer = setInterval(() => {
+      ctx.fillStyle = 'black'; ctx.fillRect(0, 0, 1, 1);
+      syntheticStream?.getVideoTracks().forEach(track => { if (track.readyState === 'live') track.requestFrame?.(); });
+    }, 100);
+    const originalRecognize = LightenOCR.WorkerPool.prototype.recognize;
+    const originalApprove = C.workflow;
+    let approvals = 0;
+    C.workflow = (...args) => { const result = originalApprove(...args); if (args[2].action === 'approve' && result.changed && !result.error) approvals++; return result; };
+    let releaseRead, readStarted, readCalls = 0;
+    const readGate = new Promise(resolve => { releaseRead = resolve; });
+    const readReady = new Promise(resolve => { readStarted = resolve; });
+    LightenOCR.WorkerPool.prototype.recognize = async function (...args) {
+      readCalls++; readStarted(); await readGate;
+      return originalRecognize.apply(this, args);
+    };
+    try {
+      await stage('Automatic reading: preview the shared window', () => click('share-screen'));
+      const fitted = C.captureDimensions(canvas.width, canvas.height);
+      assert($('region-crop').width === fitted.width && $('region-crop').height === fitted.height,
+        'Shared preview was not automatically fitted to the OCR budget');
+      assert(/reduced/.test($('region-quality').textContent), 'A reduced view did not disclose its readability check');
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      assert($('start-session').disabled, 'Waiting image allowed collection');
+      await click('discard-pending');
+      assert($('document-id').value === 'Shared document 1' && !$('document-date').value && $('relation').value === 'unknown',
+        'Shared document defaults invented clinical metadata or failed to assign a label');
+      assert($('start-session').disabled && !$('region-confirm').checked && !$('same-patient').checked,
+        'Discard carried consent into automatic reading');
+      assert($('error-summary').hidden, 'Discard kept an obsolete error');
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      assert(!$('start-session').disabled && $('manual-case-check').hidden, 'One view/case confirmation did not enable shared reading');
+      await click('start-session');
+      await withTimeout(readReady, 'automatic reading begins', 10000);
+      await submit('review-form');
+      assert(approvals === 0 && /Open Review/.test($('error-summary').textContent), 'A hidden review form approved a field during collection');
+      const probeX = Math.floor(50 * fitted.width / canvas.width), probeY = Math.floor(50 * fitted.height / canvas.height);
+      const probe = () => $('region-crop').getContext('2d').getImageData(probeX, probeY, 1, 1).data;
+      ctx.fillStyle = 'red'; ctx.fillRect(30, 30, 60, 60);
+      await until(() => probe()[0] > 200 && probe()[1] < 60, 10000);
+      assert(!/1 images/.test($('capture-count').textContent), 'Preview waited for OCR instead of following the shared window');
+      ctx.fillStyle = 'white'; ctx.fillRect(30, 30, 60, 60);
+      await until(() => probe()[0] > 240 && probe()[1] > 240 && probe()[2] > 240, 10000);
+      assert($('live-evidence').querySelectorAll('input,select,textarea').length === 0, 'Live findings introduced an approval/input control');
+      await click('capture-now'); await click('capture-now'); await click('capture-now');
+      assert(/Reading automatically/.test($('reading-status').textContent), 'A full OCR queue interrupted automatic reading');
+      assert(!$('go-review').disabled && !$('go-review-bottom').disabled, 'Review was unavailable during automatic OCR');
+      await click('go-review-bottom');
+      assert($('review-panel').hidden && /Preparing review/.test($('review-action').textContent), 'Review opened before accepted work finished');
+      releaseRead();
+      await until(() => !$('review-panel').hidden, 65000);
+      assert(readCalls === 3, 'Review did not drain all three accepted reads');
+      assert(/1 images/.test($('capture-count').textContent), 'Review did not retain the completed read');
+      LightenOCR.WorkerPool.prototype.recognize = originalRecognize;
+      await click('add-more'); await click('change-document');
+      assert($('document-id').value === 'Shared document 2' && !$('region-confirm').checked,
+        'Changing document reused a source label or its confirmation');
+      $('region-options').open = true;
+      $('region-x').value = 100; $('region-y').value = 100; $('region-w').value = 1600; $('region-h').value = 900;
+      await click('set-region');
+      paintWeight('65.2');
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      await click('start-session');
+      await until(() => /2 images/.test($('capture-count').textContent), 65000);
+      ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await until(() => /No readable text in this view/.test($('ocr-status').textContent), 65000);
+      assert(/Reading automatically/.test($('reading-status').textContent) && /2 images/.test($('capture-count').textContent),
+        'An empty automatic read interrupted collection or retained an unreadable source');
+      assert(!$('collection-gaps').hidden && /No readable text/.test($('gap-list').textContent),
+        'An empty automatic view lost its coverage gap');
+      await click('go-review'); await until(() => !$('review-panel').hidden, 65000);
+      await click('save-session');
+      const automatic = JSON.parse(await downloads.at(-1).text());
+      assert(automatic.captures.map(c => c.documentId).join('|') === 'Shared document 1|Shared document 2', 'Separate shared documents lost their identity');
+      assert(automatic.captures.every(c => c.width * c.height <= 2100000) && automatic.fields.every(f => f.status === 'unreviewed'),
+        'Automatic collection exceeded its budget or confirmed a field');
+      assert(approvals === 0 && /65\.2/.test($('live-findings').textContent), 'Automatic findings were approved or did not update live');
+      passed('Live preview follows scrolling independently of OCR; automatic reading keeps a bounded queue and separates documents');
+      openField('Review 2.03 Weight');
+      assert(!$('proposal-rows').querySelector('.proposal-option:checked') && $('field-warnings').textContent,
+        'Conflicting document values were silently preselected or lost their warnings');
+      $('reviewer').value = 'SR'; chooseProposal('65.2 kg');
+      await click('export-csv');
+      assert(approvals === 0 && !(await downloads.at(-1).text()).includes('"accepted","65.2 kg"'), 'A suggestion bypassed explicit approval');
+      await submit('review-form');
+      assert(approvals === 1 && $('field-state').textContent === 'Confirmed', 'Explicit approval did not confirm the field');
+      await click('export-csv');
+      assert((await downloads.at(-1).text()).includes('"accepted","65.2 kg"'), 'Approved value was not available for manual export');
+      await click('add-more'); await click('change-document');
+      assert($('region-x').value === '100' && $('region-y').value === '100' && $('region-w').value === '1600' && $('region-h').value === '900',
+        'Changing documents required selecting the same crop again');
+      assert(!$('region-confirm').checked && $('start-session').disabled, 'A new document inherited consent');
+      paintWeight('66.2');
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      await click('start-session');
+      await until(() => /3 images/.test($('capture-count').textContent), 65000);
+      await click('go-review'); await until(() => !$('review-panel').hidden, 65000);
+      openField('Review 2.03 Weight');
+      await click('export-csv');
+      assert(approvals === 1 && $('field-state').textContent === 'Needs review' && !(await downloads.at(-1).text()).includes('"accepted","65.2 kg"'),
+        'New automatic evidence inherited an earlier approval');
+      await click('stop-sharing');
+    } finally {
+      clearInterval(mediaTimer); releaseRead();
+      LightenOCR.WorkerPool.prototype.recognize = originalRecognize;
+      C.workflow = originalApprove;
+      syntheticStream?.getTracks().forEach(track => track.stop());
+      $('stop-sharing').onclick();
+      navigator.mediaDevices.getDisplayMedia = originalShare;
+    }
+    passed('Only explicit field approval confirms export values; later automatic evidence requires reapproval');
+
+    await newCase('SYN-REVISIT');
+    const revisitCanvas = document.createElement('canvas'); revisitCanvas.width = 1200; revisitCanvas.height = 720;
+    const revisitContext = revisitCanvas.getContext('2d');
+    const paintRevisit = weight => {
+      revisitContext.fillStyle = 'white'; revisitContext.fillRect(0, 0, 1200, 720);
+      revisitContext.fillStyle = 'black'; revisitContext.font = '40px sans-serif';
+      revisitContext.fillText('Weight: ' + weight + ' kg.', 80, 180);
+    };
+    paintRevisit('64.2');
+    let revisitStream, revisitReads = 0;
+    const beforeRevisitShare = navigator.mediaDevices.getDisplayMedia;
+    const beforeRevisitRead = LightenOCR.WorkerPool.prototype.recognize;
+    navigator.mediaDevices.getDisplayMedia = async () => revisitStream = revisitCanvas.captureStream(5);
+    LightenOCR.WorkerPool.prototype.recognize = function (...args) {
+      revisitReads++; return beforeRevisitRead.apply(this, args);
+    };
+    const revisitTimer = setInterval(() => {
+      revisitContext.fillStyle = 'black'; revisitContext.fillRect(0, 0, 1, 1);
+      revisitStream?.getVideoTracks().forEach(track => { if (track.readyState === 'live') track.requestFrame?.(); });
+    }, 100);
+    const assertRevisited = async expectedReads => {
+      // A negative assertion must span the sampler and settle windows.
+      await new Promise(resolve => setTimeout(resolve, 2200));
+      assert(/Reading automatically/.test($('reading-status').textContent) && /exact view was already read/.test($('reading-status').textContent),
+        'A successfully retained view was not recognised on revisit');
+      assert(revisitReads === expectedReads, 'Revisiting an exact view called OCR again');
+    };
+    try {
+      await stage('Revisit: prepare an actual shared canvas stream', () => click('share-screen'));
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      await click('start-session');
+      await until(() => /1 images/.test($('capture-count').textContent) && !$('save-session').disabled, 65000);
+      const firstPreview = $('region-crop').toDataURL('image/png');
+      paintRevisit('65.2');
+      await until(() => /2 images/.test($('capture-count').textContent) && !$('save-session').disabled, 65000);
+      const secondPreview = $('region-crop').toDataURL('image/png');
+      assert(firstPreview !== secondPreview && revisitReads === 2, 'A changed measurement did not trigger a new read');
+      paintRevisit('64.2');
+      await until(() => $('region-crop').toDataURL('image/png') === firstPreview, 10000);
+      await assertRevisited(2);
+      paintRevisit('65.2');
+      await until(() => $('region-crop').toDataURL('image/png') === secondPreview, 10000);
+      await assertRevisited(2);
+      await click('pause-session'); await click('resume-session');
+      await until(() => /exact view was already read/.test($('reading-status').textContent), 10000);
+      assert(revisitReads === 2, 'Pause/resume forgot successfully retained views');
+      revisitContext.fillStyle = 'white'; revisitContext.fillRect(0, 0, 1200, 720);
+      await until(() => revisitReads === 3 && /No readable text/.test($('ocr-status').textContent) && !$('save-session').disabled, 65000);
+      paintRevisit('64.2');
+      await until(() => $('region-crop').toDataURL('image/png') === firstPreview, 10000);
+      await assertRevisited(3);
+      revisitContext.fillStyle = 'white'; revisitContext.fillRect(0, 0, 1200, 720);
+      await until(() => revisitReads === 4 && /No readable text/.test($('ocr-status').textContent) && !$('save-session').disabled, 65000);
+      assert(/2 images/.test($('capture-count').textContent), 'An unsuccessful view entered retained history');
+      paintRevisit('65.2');
+      await until(() => $('region-crop').toDataURL('image/png') === secondPreview, 10000);
+      await assertRevisited(4);
+      // The optional manual action deliberately bypasses the automatic cache.
+      await click('capture-now');
+      await until(() => revisitReads === 5 && !$('save-session').disabled, 65000);
+      assert(/2 images/.test($('capture-count').textContent), 'Forced reread duplicated an unchanged retained source');
+      await click('change-document');
+      $('region-confirm').checked = true; $('region-confirm').dispatchEvent(new Event('change'));
+      await click('start-session');
+      await until(() => /3 images/.test($('capture-count').textContent) && !$('save-session').disabled, 65000);
+      assert(revisitReads === 6, 'An identical view in a new document was incorrectly suppressed');
+      await click('stop-sharing');
+    } finally {
+      clearInterval(revisitTimer);
+      LightenOCR.WorkerPool.prototype.recognize = beforeRevisitRead;
+      navigator.mediaDevices.getDisplayMedia = beforeRevisitShare;
+      revisitStream?.getTracks().forEach(track => track.stop());
+      $('stop-sharing').onclick();
+    }
+    passed('Revisited exact views skip OCR across pause/resume; changed pixels, manual rereads and new documents still read');
+
+    assert(document.documentElement.scrollWidth <= innerWidth + 1, 'Horizontal overflow at current viewport');
+    passed('No horizontal overflow at the current viewport; inspect other widths and keyboard behavior manually');
+    await click('reset');
+    const imageForFileCheck = seed => {
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
+      const ctx = canvas.getContext('2d'), pixels = ctx.createImageData(512, 256);
+      let state = seed + 1;
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+        pixels.data[i] = state & 255; pixels.data[i + 1] = state >>> 8 & 255;
+        pixels.data[i + 2] = state >>> 16 & 255; pixels.data[i + 3] = 255;
+      }
+      ctx.putImageData(pixels, 0, 0); ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 512, 60);
+      ctx.fillStyle = 'black'; ctx.font = '24px sans-serif'; ctx.fillText('Weight: 64.2 kg.', 15, 40);
+      return { image: canvas.toDataURL('image/png'), width: 512, height: 256 };
+    };
+    report.sourceStorage = await LightenFileTests.run({ C, dictionary, assert, makeImage: imageForFileCheck, progress });
+    passed('Local evidence files bound pending image data for 600 views across 15 documents; reopen, source checks, drafts and write failures preserve review');
+    const originalPicker = window.showSaveFilePicker, originalFileApproval = C.workflow;
+    const approvedFile = new LightenFileTests.TestFileHandle(); let fileApprovals = 0;
+    window.showSaveFilePicker = async () => approvedFile;
+    C.workflow = (...args) => { const result = originalFileApproval(...args); if (args[2].action === 'approve' && result.changed && !result.error) fileApprovals++; return result; };
+    try {
+      await newCase('SYN-FILE-UI'); await read(['Weight: 64.2 kg.'], 'Fictional file source');
+      await click('add-more'); await click('choose-evidence-file');
+      assert(C.sourceStats().fileBacked && C.sourceStats().bufferedBytes === 0, 'Explicit file setup did not migrate sources out of the image buffer');
+      await click('go-review'); openField('Review 2.03 Weight');
+      assert($('value').value === '64.2 kg' && document.querySelector('.evidence-checkbox:checked'),
+        'File-backed review lost the prepared proposal or its supporting passage');
+      $('reviewer').value = 'SR';
+      const intactBytes = approvedFile.bytes.slice();
+      const text = new TextDecoder().decode(approvedFile.bytes);
+      const firstImage = text.indexOf('data:image/png;base64,');
+      assert(firstImage >= 0, 'UI evidence file has no source image');
+      approvedFile.bytes[firstImage + 90] ^= 1;
+      await submit('review-form');
+      assert(fileApprovals === 0 && !$('error-summary').hidden, 'Corrupted file source bypassed the approval check');
+      approvedFile.bytes = intactBytes;
+      await submit('review-form');
+      assert(fileApprovals === 1 && $('field-state').textContent === 'Confirmed', 'Explicit approval with intact file evidence failed');
+      await click('save-session');
+      const saved = await approvedFile.getFile();
+      await click('reset'); await $('restore').onchange({ target: { files: [saved] } });
+      assert(!$('review-panel').hidden && $('field-state').textContent === 'Confirmed', 'File reopen lost the approved decision or failed to enter Review');
+      await click('reset');
+    } finally {
+      window.showSaveFilePicker = originalPicker; C.workflow = originalFileApproval;
+    }
+    passed('Local file enablement is explicit; corrupt sources block approval; intact sources, approval and checkpoint reopening survive the UI flow');
+    progress('CSV export: hold source verification and fail a concurrent edit');
+    const exportPicker = window.showSaveFilePicker, exportVerify = C.verifyEvidence, exportWorkflow = C.workflow;
+    const exportHandle = new LightenFileTests.TestFileHandle();
+    let exportStarted, releaseExport;
+    const exportReady = new Promise(resolve => { exportStarted = resolve; });
+    const exportGate = new Promise(resolve => { releaseExport = resolve; });
+    let exporting;
+    try {
+      await $('restore').onchange({ target: { files: [new File([serialized], 'export-race.json', { type: 'application/json' })] } });
+      assert($('error-summary').hidden, $('error-summary').textContent);
+      window.showSaveFilePicker = async () => exportHandle;
+      await click('add-more'); await click('choose-evidence-file'); await click('go-review');
+      openField('Review 2.03 Weight'); await click('change-proposal');
+      C.verifyEvidence = async (...args) => { exportStarted(); await exportGate; return exportVerify(...args); };
+      const downloadsBefore = downloads.length;
+      exporting = $('export-csv').onclick(event());
+      await stage('CSV export: waiting for supporting sources', () => exportReady);
+      // A queued Review request must not replace an edit that later fails to save.
+      await $('step-review').onclick(event()); // Previously queued navigation intent.
+      C.workflow = (...args) => { if (args[2].action === 'edit') throw Error('Synthetic draft capacity failure'); return exportWorkflow(...args); };
+      $('value').value = '65.2 kg'; $('value').dispatchEvent(new Event('input', { bubbles: true }));
+      assert($('export-csv').disabled, 'Failed concurrent edit left CSV enabled');
+      releaseExport(); await exporting;
+      assert(downloads.length === downloadsBefore && !$('error-summary').hidden,
+        'An old approved CSV downloaded after a concurrent edit failed');
+      assert($('value').value === '65.2 kg' && $('export-csv').disabled,
+        'Pending Review overwrote the failed edit or unlocked stale export');
+      C.workflow = exportWorkflow; C.verifyEvidence = exportVerify;
+      await click('discard-edit');
+      await click('export-csv');
+      assert(downloads.length === downloadsBefore + 1 && (await downloads.at(-1).text()).includes('"accepted","64.2 kg"'),
+        'Explicit discard did not restore a fresh, source-checked export');
+    } finally {
+      releaseExport(); if (exporting) await exporting;
+      C.workflow = exportWorkflow; C.verifyEvidence = exportVerify; window.showSaveFilePicker = exportPicker;
+      await click('reset');
+    }
+    passed('CSV export rechecks failed edits after source verification; pending Review preserves the failed input until explicit recovery');
+
+    progress('Case closure: hold cleanup and attempt overlapping closure/opening');
+    await newCase('SYN-CLOSE-RACE');
+    const originalCloseSource = C.closeSourceFile;
+    let cleanupStarted, releaseCleanup, closeCalls = 0, closing;
+    const cleanupReady = new Promise(resolve => { cleanupStarted = resolve; });
+    const cleanupGate = new Promise(resolve => { releaseCleanup = resolve; });
+    C.closeSourceFile = async () => { if (++closeCalls === 1) { cleanupStarted(); await cleanupGate; } return originalCloseSource(); };
+    try {
+      closing = $('reset').onclick(event());
+      await stage('Case closure: waiting for resource cleanup', () => cleanupReady);
+      assert($('reset').disabled && $('new-case').disabled && $('restore').disabled,
+        'Case controls unlocked before resource cleanup completed');
+      await $('reset').onclick(event());
+      $('reference').value = 'SYN-EARLY-REPLACEMENT'; await submit('case-form');
+      assert(closeCalls === 1 && /SYN-CLOSE-RACE/.test($('case-info').textContent),
+        'Overlapping closure or early replacement entered the pending cleanup');
+      releaseCleanup(); await closing;
+      assert(!$('new-case').disabled && !$('restore').disabled && !$('case-info').textContent,
+        'Completed closure did not release controls and clear the case');
+      await newCase('SYN-AFTER-CLOSE');
+      assert(/SYN-AFTER-CLOSE/.test($('case-info').textContent), 'Cleanup cleared the replacement case');
+    } finally {
+      releaseCleanup(); if (closing) await closing;
+      C.closeSourceFile = originalCloseSource;
+      await click('reset');
+    }
+    passed('Case closure locks replacement and repeated close requests until cleanup finishes; the next case remains intact');
+
+    progress('Interpretation: text request, untrusted results, model drafts and stale evidence');
+    let modelCase = C.newCase(dictionary, 'SYN-MODEL-BROWSER', '2025-04-29');
+    const modelText = 'History: Pulmonary valve replacement was completed in 2019.\nA repeat intervention is planned for 2027; it has not been performed.';
+    modelCase = C.addCapture(modelCase, {
+      image: imageURL(modelText.split('\n')), width: 1200, height: 720,
+      documentId: 'Fictional intervention history', documentDate: '2025-04-29', relation: 'historical',
+      text: modelText, words: [], confidence: 99, samePatient: true,
+    }).record;
+    await $('restore').onchange({ target: { files: [new File([C.serializeJSON(modelCase)], 'model-case.json', { type: 'application/json' })] } });
+    assert($('error-summary').hidden, $('error-summary').textContent);
+    $('interpretation-synthetic').checked = true;
+    await click('interpretation-export');
+    const modelRequest = JSON.parse(await downloads.at(-1).text());
+    assert(modelRequest.schema === 'lighten-interpretation-request/1' && modelRequest.sources[0].text === modelText &&
+      !JSON.stringify(modelRequest).includes('data:image') && !JSON.stringify(modelRequest).includes('reviewer'), 'Interpretation request lost text or included images/reviewer data');
+    const hashText = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    const modelResult = {
+      schema: 'lighten-interpretation-result/1', requestId: modelRequest.requestId,
+      caseId: modelRequest.caseId, dictionaryHash: modelRequest.dictionaryHash, procedureDate: modelRequest.procedureDate,
+      model: 'synthetic-browser-model', modelDigest: '0'.repeat(64), serverVersion: 'browser-fixture', createdAt: new Date().toISOString(),
+      sourceHashes: await Promise.all(modelRequest.sources.map(async source => ({ captureId: source.captureId, sha256: await hashText(JSON.stringify(source)) }))),
+      findings: [{ field: '2.02', resolved_finding: 'Prior pulmonary valve replacement in 2019; repeat intervention remains planned.', code: '',
+        decision_rationale: 'Keep completed history separate from a future plan.', updated_running_state: '2019 completed; 2027 planned.', needs_human_review: true,
+        evidence: [{ captureId: modelRequest.sources[0].captureId, supporting_snippet: modelText, eventDate: '', dateBasis: 'unknown', temporal_state: 'historical' }] }],
+    };
+    const importModel = value => $('interpretation-import').onchange({ target: { files: [new File([JSON.stringify(value)], 'model-result.json', { type: 'application/json' })] } });
+    await importModel({ ...modelResult, caseId: 'foreign-case' });
+    assert(!$('error-summary').hidden, 'Foreign-case model result was accepted');
+    await importModel(modelResult);
+    assert($('error-summary').hidden, $('error-summary').textContent);
+    const modelFieldName = dictionary.rows.find(row => row.field === '2.02').field_name;
+    openField('Review 2.02 ' + modelFieldName);
+    const prepareModel = document.querySelector('.use-model-proposal');
+    assert(prepareModel && !/\b1 confirmed\b/.test($('progress-text').textContent), 'Import approved a field or failed to present the model proposal');
+    await prepareModel.onclick(event());
+    assert($('error-summary').hidden && $('value').value === modelResult.findings[0].resolved_finding && !$('code').value &&
+      $('review-note').value.includes('Local model interpretation'), 'Model draft lost value, provenance or empty code');
+    await click('export-csv');
+    assert(!(await downloads.at(-1).text()).includes('"accepted"'), 'Unapproved model draft reached CSV');
+    await click('save-session');
+    const modelSaved = JSON.parse(await downloads.at(-1).text());
+    assert(modelSaved.drafts.length === 1 && modelSaved.history.some(event => event.action === 'model_interpretation'), 'Saving lost model proposals or draft');
+    await click('reset');
+    await $('restore').onchange({ target: { files: [new File([JSON.stringify(modelSaved)], 'model-saved.json', { type: 'application/json' })] } });
+    assert($('error-summary').hidden && $('review-note').value.includes('Local model interpretation'), 'Reopening lost model draft provenance');
+    await click('reset');
+    let staleCase = C.restoreJSON(JSON.stringify(modelSaved));
+    staleCase = C.addCapture(staleCase, {
+      image: imageURL(['Additional fictional narrative']), width: 1200, height: 720,
+      documentId: 'Later fictional view', documentDate: '', relation: 'unknown',
+      text: 'Additional fictional narrative.', words: [], confidence: 99, samePatient: true,
+    }).record;
+    await $('restore').onchange({ target: { files: [new File([C.serializeJSON(staleCase)], 'model-stale.json', { type: 'application/json' })] } });
+    assert($('error-summary').hidden && !document.querySelector('.use-model-proposal') && $('candidates').textContent.includes('Stale:'), 'New evidence did not invalidate the model proposal');
+    $('interpretation-synthetic').checked = true;
+    await importModel(modelResult);
+    assert(!$('error-summary').hidden && $('error-summary').textContent.includes('stale'), 'Stale model result was reimported');
+    await click('reset');
+    passed('Optional model file round trip preserves text/provenance and unapproved drafts; foreign/stale results fail, source hashes interoperate and changed evidence requires reinterpretation');
+
+    result.dataset.status = 'passed'; renderResult('ALL BROWSER CHECKS PASSED');
+  } catch (error) {
+    // Continue through the common finalizer below.
+    result.dataset.status = 'failed'; renderResult(error.message);
+    report.functional.error = error.message;
+  } finally {
+    URL.createObjectURL = createURL; HTMLAnchorElement.prototype.click = anchorClick;
+    window.confirm = originalConfirm;
+    blobs.clear(); downloads.length = 0;
+    report.functional.status = result.dataset.status;
+    report.functional.finishedAt = new Date().toISOString();
+    publish();
+  }
+  installMeasurements();
+
+  function environment() {
+    return {
+      userAgent: navigator.userAgent, platform: navigator.platform,
+      logicalCpus: navigator.hardwareConcurrency || null,
+      deviceMemoryGiBHint: navigator.deviceMemory || null,
+      viewport: { width: innerWidth, height: innerHeight, pixelRatio: devicePixelRatio },
+      visibility: document.visibilityState,
+    };
+  }
+  function publish() {
+    result.dataset.browserReport = encodeReport(report);
+  }
+  function renderResult(message = '') {
+    result.textContent = ['Browser harness revision: ' + harnessRevision, ...findings, ...(message ? [message] : [])].join('\n');
+    publish();
+  }
+  function encodeReport(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+  }
+  function warmP95(samples) {
+    const ordered = samples.slice(1).map(sample => sample.elapsedMs).sort((a, b) => a - b);
+    return ordered.length ? ordered[Math.ceil(ordered.length * 0.95) - 1] : null;
+  }
+  function installMeasurements() {
+    const panel = document.createElement('section');
+    const add = (tag, text) => { const node = document.createElement(tag); node.textContent = text; panel.append(node); return node; };
+    add('h2', 'Laptop acceptance checks');
+    add('p', 'Download the report to record this app’s SHA-256, browser, viewport and results. Add your OS/browser versions, RAM, power mode and memory observations below. Device-memory hints are approximate; total browser/worker memory needs an OS measurement. Use fictional material only.');
+    const notesLabel = add('label', 'Machine and run notes ');
+    const notes = document.createElement('textarea'); notes.maxLength = 4000; notesLabel.append(notes);
+    notes.oninput = () => { report.operatorNotes = notes.value; publish(); };
+    for (const [name, label] of [
+      ['realSharing', 'Real window picker, scrolling, pause/resume/stop'],
+      ['diskRoundTrip', 'Actual JSON/CSV downloads and disk-file reopening'],
+      ['offline', 'Disconnected operation and network inspection'],
+      ['layout', 'Visual and keyboard checks at 390, 768 and 1366 px'],
+      ['memory', 'OS-measured browser/worker memory over 80 captures'],
+      ['nativeEvidenceFile', 'Real local evidence-file selection, checkpoint, recovery and reopening'],
+      ['longSession', 'One-hour file-backed run across 15 documents and multiple patient cases, with OS memory measurements'],
+    ]) {
+      const row = add('label', label + ' '), select = document.createElement('select');
+      for (const status of ['not_run', 'passed', 'failed', 'blocked']) {
+        const option = document.createElement('option'); option.value = status; option.textContent = status; select.append(option);
+      }
+      select.value = 'not_run'; row.append(select);
+      report.manualChecks[name] = { status: 'not_run', source: 'operator' };
+      select.onchange = () => { report.manualChecks[name].status = select.value; publish(); };
+    }
+    add('h3', 'Optional OCR timing and retention run');
+    add('p', 'Choose 21–80 distinct fictional narrative screenshots, each PNG/JPEG/WebP under 10 MB and at most 2.1 million pixels. The first read starts a fresh OCR worker; the remaining reads are warm. Timing includes decoding, OCR, evidence updates and Review rendering after the preview is ready. This closes the current synthetic case. Keep this tab visible and leave the app controls alone during the run. Choose 80 images for a retention/memory run; record baseline total browser/worker memory before opening this page, then peak memory throughout the run using the OS.');
+    const pickerLabel = add('label', 'Fictional screenshots '), picker = document.createElement('input');
+    picker.type = 'file'; picker.multiple = true; picker.accept = 'image/png,image/jpeg,image/webp'; pickerLabel.append(picker);
+    const confirmLabel = add('label', ''), synthetic = document.createElement('input'); synthetic.type = 'checkbox';
+    confirmLabel.append(synthetic, document.createTextNode('These are representative fictional narrative crops; no real records.'));
+    const run = add('button', 'Run OCR timing check'), cancel = add('button', 'Stop after current image');
+    run.type = cancel.type = 'button'; cancel.disabled = true;
+    run.disabled = report.functional.status !== 'passed';
+    const progress = add('pre', 'Timing has not run.'); progress.setAttribute('role', 'status');
+    let cancelled = false;
+    cancel.onclick = () => { cancelled = true; cancel.disabled = true; progress.textContent = 'Stopping after the current image. Captured evidence will be kept.'; };
+    run.onclick = async () => {
+      run.disabled = picker.disabled = synthetic.disabled = downloadReport.disabled = true; cancel.disabled = false; cancelled = false;
+      const timing = report.timing = { status: 'running', startedAt: new Date().toISOString(), samples: [], environment: environment(), limitsMs: { cold: 15000, warmP95: 8000 } };
+      let hidden = document.visibilityState !== 'visible';
+      const onVisibility = () => { if (document.visibilityState !== 'visible') hidden = true; };
+      document.addEventListener('visibilitychange', onVisibility);
+      try {
+        assert(synthetic.checked, 'Confirm that every selected image is fictional.');
+        const files = [...picker.files];
+        assert(files.length >= 21 && files.length <= 80, 'Choose 21–80 different screenshots: one cold read and at least 20 warm reads.');
+        timing.expected = files.length; timing.fixtureDeclaration = 'Operator declared representative fictional narrative crops';
+        const hashes = new Set(), sources = [];
+        for (const file of files) {
+          assert(['image/png', 'image/jpeg', 'image/webp'].includes(file.type) && file.size <= 10000000, 'Each image must be PNG/JPEG/WebP and at most 10 MB.');
+          const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+          assert(!hashes.has(hash), 'Duplicate image bytes: choose distinct views, not renamed copies.');
+          hashes.add(hash); sources.push({ sha256: hash, bytes: file.size });
+          if (cancelled) break;
+        }
+        if (!cancelled) {
+          const reference = 'SYN-TIMING-' + Date.now();
+          await newCase(reference);
+          const ownsCase = () => $('case-info').textContent.startsWith(reference + ' ·');
+          assert(ownsCase(), 'Opening the timing case was cancelled.');
+          for (let index = 0; index < files.length && !cancelled; index++) {
+            assert(!hidden, 'The tab became hidden. Keep it visible and rerun for comparable timings.');
+            if (!$('review-panel').hidden) await click('add-more');
+            await $('image-file').onchange({ target: { files: [files[index]] } });
+            assert($('error-summary').hidden && ownsCase(), 'Image preparation failed or the case changed: ' + $('error-summary').textContent);
+            const image = $('pending-image'); await image.decode();
+            const width = image.naturalWidth, height = image.naturalHeight;
+            assert(width > 0 && height > 0 && width * height <= 2100000, 'Crop each screenshot to at most 2.1 million pixels.');
+            $('document-id').value = 'Timing view ' + (index + 1); $('document-date').value = '2025-04-29';
+            $('relation').value = 'procedure'; $('same-patient').checked = true;
+            const started = performance.now(); await submit('capture-form'); const elapsedMs = performance.now() - started;
+            assert($('error-summary').hidden && !$('review-panel').hidden && ownsCase(), 'OCR failed or the case changed: ' + $('error-summary').textContent);
+            assert($('capture-count').textContent === '(' + (index + 1) + ' images)', 'A screenshot was not retained.');
+            assert(!hidden, 'The tab became hidden. Keep it visible and rerun for comparable timings.');
+            timing.samples.push({ ...sources[index], ordinal: index + 1, phase: index ? 'warm' : 'cold', elapsedMs, width, height });
+            progress.textContent = `${index + 1}/${files.length} images retained; latest ${(elapsedMs / 1000).toFixed(2)} s. Read the OS memory total before closing the case.`;
+            publish();
+          }
+        }
+        timing.status = cancelled ? 'cancelled' : 'completed';
+        if (cancelled) {
+          progress.textContent = `Timing cancelled after ${timing.samples.length} images. No latency gate was evaluated. Captured evidence is kept; the test report is available.`;
+        } else {
+          timing.coldMs = timing.samples[0].elapsedMs; timing.warmP95Ms = warmP95(timing.samples);
+          timing.gates = { cold: timing.coldMs <= 15000, warmP95: timing.warmP95Ms <= 8000 };
+          progress.textContent += `\nCold ${(timing.coldMs / 1000).toFixed(2)} s (${timing.gates.cold ? 'passed' : 'failed'}); warm p95 ${(timing.warmP95Ms / 1000).toFixed(2)} s (${timing.gates.warmP95 ? 'passed' : 'failed'}). Download the test report. Evidence remains in the case.`;
+        }
+      } catch (error) {
+        timing.status = 'failed'; timing.error = error.message; progress.textContent = 'Timing run failed: ' + error.message;
+      } finally {
+        document.removeEventListener('visibilitychange', onVisibility);
+        timing.finishedAt = new Date().toISOString(); publish();
+        run.disabled = picker.disabled = synthetic.disabled = downloadReport.disabled = false; cancel.disabled = true;
+      }
+    };
+    result.after(panel); publish();
+  }
+  function encoderLength(text) { return new TextEncoder().encode(text).length; }
+  async function withTimeout(operation, stage, timeout = 10000) {
+    let timer;
+    try {
+      return await Promise.race([operation, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Timed out: ' + stage)), timeout);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+  async function until(predicate, timeout) {
+    const end = performance.now() + timeout;
+    while (!predicate()) {
+      if (performance.now() > end) throw Error('Timed out waiting for the browser state');
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  }
+})();

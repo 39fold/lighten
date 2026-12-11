@@ -1,0 +1,21 @@
+ 21 ACHD MDT decision
+ Document date: 04/07/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Review: Progressive exertional symptoms, QRS 166 ms, NT-proBNP 412 ng/L, echo gradient 34 mmHg with moderate
+ regurgitation, MRI RVEF 41%. CT suggests restricted prosthetic leaflet motion.
+
+ Decision: Proceed to diagnostic catheterisation with intent to perform transcatheter pulmonary valve-in-valve if anatomy
+ and haemodynamics are suitable.
+
+ Contingency: If unsuitable, discuss redo surgical valve replacement. Obtain informed consent and review endocarditis
+ prevention advice.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 24

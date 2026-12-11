@@ -1,0 +1,28 @@
+ 40 Problem list and longitudinal summary
+ Document date: 28/11/2026      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Congenital diagnosis: Tetralogy of Fallot, complete repair in infancy.
+
+ Cardiac procedures: RVOT conduit revision age 7 (historic record); 21/08/2019 surgical pulmonary valve replacement
+ and RVOT reconstruction; 17/08/2023 transcatheter pulmonary valve-in-valve; 29/04/2025 redo surgical pulmonary valve
+ replacement and RVOT reconstruction.
+
+ Longitudinal pattern: 2018–2019: worsening pulmonary regurgitation, RV dilatation and exercise limitation. 2019–2020:
+ improvement after surgical PVR. 2023: recurrent prosthetic dysfunction and RV deterioration, followed by improvement
+ after transcatheter valve-in-valve. 2025: further prosthetic dysfunction with right-sided heart failure and RV dysfunction,
+ followed by clinical and imaging improvement after redo surgery.
+
+ Current status at last review: Clinically stable, SpO■ 98%, NT-proBNP 142 ng/L, RVEF 41% on December 2025 MRI,
+ low PVC burden on September 2026 monitor.
+
+ Data caveat: This is a synthetic teaching record. Some values are intentionally discordant across modalities or dates; do
+ not assume a single measurement proves a diagnosis. Confirm source, date, units, context and whether a statement is
+ historical, suspected, confirmed or negated.
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 43

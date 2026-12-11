@@ -1,0 +1,30 @@
+ 17 Respiratory infection and ward admission
+ Document date: 11/12/2021–15/12/2021       |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID:
+ SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ 11/12 admission: Four days fever, cough and increasing breathlessness. SARS-CoV-2 PCR negative. Influenza A
+ positive.
+
+ Admission observations: HR 112; BP 104/62; RR 24; SpO■ 91% room air; temperature 38.6°C.
+
+ Investigations: Chest radiograph: patchy left basal air-space opacity. CRP 86 mg/L; WCC 13.2 x10^9/L; creatinine 80
+ µmol/L. Blood cultures no growth.
+
+ Cardiac assessment: No clinical evidence of acute heart failure. Echo: pulmonary prosthesis peak gradient 23 mmHg,
+ trivial regurgitation, RV mildly dilated with preserved-to-mildly reduced function.
+
+ Treatment/course: Oxygen 2 L nasal cannula initially, weaned to room air by 14/12. Antiviral/antibiotic decisions
+ documented in medication chart; supportive care and fluids.
+
+ Discharge 15/12: Afebrile, HR 84, SpO■ 96% room air, CRP 24 mg/L. Discharged with safety-net advice and ACHD
+ follow-up.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 20

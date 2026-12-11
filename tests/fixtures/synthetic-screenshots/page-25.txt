@@ -1,0 +1,28 @@
+ 22 Cardiac catheterisation and transcatheter operation note
+ Document date: 17/08/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Procedure: Right and left heart catheterisation, balloon assessment of RVOT and transcatheter pulmonary
+ valve-in-valve implantation.
+
+ Pre-intervention haemodynamics: RV pressure 58/10 mmHg; pulmonary artery pressure 28/12 (mean 18) mmHg;
+ RV-to-PA peak-to-peak gradient 30 mmHg.
+
+ Intervention: Prestenting of landing zone followed by implantation of 23 mm transcatheter pulmonary valve within
+ existing surgical bioprosthesis.
+
+ Post-intervention: RV pressure 39/8 mmHg; RV-to-PA gradient 8 mmHg. Angiography shows trivial pulmonary
+ regurgitation and no coronary compression.
+
+ Complications: No immediate procedural complication. Femoral access site haemostasis achieved.
+
+ Disposition: Observed overnight on cardiac ward; telemetry.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 25

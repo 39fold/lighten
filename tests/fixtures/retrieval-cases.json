@@ -1,0 +1,824 @@
+[
+  {
+    "id": "SYN-A",
+    "split": "development",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "Tetralogy of Fallot is documented."
+      },
+      {
+        "field": "2.02",
+        "text": "Previous surgical repair was performed in childhood."
+      },
+      {
+        "field": "2.03",
+        "text": "Weight: 54.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Height: 162 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "Antenatal diagnosis was made before birth."
+      },
+      {
+        "field": "2.05",
+        "text": "No preprocedure seizure was reported."
+      },
+      {
+        "field": "2.06b",
+        "text": "Trisomy 21 is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "There is a history of endocarditis."
+      },
+      {
+        "field": "2.08",
+        "text": "Imaging shows preserved LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "There is preserved RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "This was an elective procedure."
+      },
+      {
+        "field": "3.01c",
+        "text": "No unplanned reoperation was needed."
+      },
+      {
+        "field": "3.07",
+        "text": "ASD closure was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "This was the first sternotomy."
+      },
+      {
+        "field": "3.09",
+        "text": "The procedure included ASD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated in theatre."
+      },
+      {
+        "field": "4.08",
+        "text": "No postprocedural complications were documented."
+      },
+      {
+        "field": "4.09",
+        "text": "No intraoperative death occurred."
+      },
+      {
+        "field": "5.01",
+        "text": "Device manufacturer: Medtronic."
+      },
+      {
+        "field": "5.02",
+        "text": "The device model is Micra."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial number: SYN-A-001."
+      },
+      {
+        "field": "5.04",
+        "text": "Device size: 23 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "NYHA class II before the procedure."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient has never smoked."
+      },
+      {
+        "field": "6.03",
+        "text": "The patient has type 2 diabetes."
+      },
+      {
+        "field": "6.04",
+        "text": "No pulmonary disease was reported."
+      },
+      {
+        "field": "6.06",
+        "text": "No ischaemic heart disease was reported."
+      },
+      {
+        "field": "7.01",
+        "text": "The measured defect size was 12 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "A sizing balloon was used."
+      },
+      {
+        "field": "7.03",
+        "text": "Two stents placed at the intervention."
+      },
+      {
+        "field": "7.04",
+        "text": "There was no adverse event."
+      },
+      {
+        "field": "7.05",
+        "text": "No coronary compression was observed."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  },
+  {
+    "id": "SYN-B",
+    "split": "development",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "Tetralogy of Fallot is documented."
+      },
+      {
+        "field": "2.02",
+        "text": "Previous surgical repair was performed in childhood."
+      },
+      {
+        "field": "2.03",
+        "text": "Weight: 55.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Height: 163 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "Antenatal diagnosis was made before birth."
+      },
+      {
+        "field": "2.05",
+        "text": "No preprocedure seizure was reported."
+      },
+      {
+        "field": "2.06b",
+        "text": "Trisomy 21 is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "There is a history of endocarditis."
+      },
+      {
+        "field": "2.08",
+        "text": "Imaging shows preserved LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "There is preserved RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "This was an elective procedure."
+      },
+      {
+        "field": "3.01c",
+        "text": "No unplanned reoperation was needed."
+      },
+      {
+        "field": "3.07",
+        "text": "ASD closure was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "This was the first sternotomy."
+      },
+      {
+        "field": "3.09",
+        "text": "The procedure included ASD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated in theatre."
+      },
+      {
+        "field": "4.08",
+        "text": "No postprocedural complications were documented."
+      },
+      {
+        "field": "4.09",
+        "text": "No intraoperative death occurred."
+      },
+      {
+        "field": "5.01",
+        "text": "Device manufacturer: Medtronic."
+      },
+      {
+        "field": "5.02",
+        "text": "The device model is Micra."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial number: SYN-B-001."
+      },
+      {
+        "field": "5.04",
+        "text": "Device size: 24 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "NYHA class II before the procedure."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient has never smoked."
+      },
+      {
+        "field": "6.03",
+        "text": "The patient has type 2 diabetes."
+      },
+      {
+        "field": "6.04",
+        "text": "No pulmonary disease was reported."
+      },
+      {
+        "field": "6.06",
+        "text": "No ischaemic heart disease was reported."
+      },
+      {
+        "field": "7.01",
+        "text": "The measured defect size was 12 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "A sizing balloon was used."
+      },
+      {
+        "field": "7.03",
+        "text": "Two stents placed at the intervention."
+      },
+      {
+        "field": "7.04",
+        "text": "There was no adverse event."
+      },
+      {
+        "field": "7.05",
+        "text": "No coronary compression was observed."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  },
+  {
+    "id": "SYN-C",
+    "split": "development",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "Tetralogy of Fallot is documented."
+      },
+      {
+        "field": "2.02",
+        "text": "Previous surgical repair was performed in childhood."
+      },
+      {
+        "field": "2.03",
+        "text": "Weight: 56.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Height: 164 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "Antenatal diagnosis was made before birth."
+      },
+      {
+        "field": "2.05",
+        "text": "No preprocedure seizure was reported."
+      },
+      {
+        "field": "2.06b",
+        "text": "Trisomy 21 is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "There is a history of endocarditis."
+      },
+      {
+        "field": "2.08",
+        "text": "Imaging shows preserved LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "There is preserved RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "This was an elective procedure."
+      },
+      {
+        "field": "3.01c",
+        "text": "No unplanned reoperation was needed."
+      },
+      {
+        "field": "3.07",
+        "text": "ASD closure was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "This was the first sternotomy."
+      },
+      {
+        "field": "3.09",
+        "text": "The procedure included ASD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated in theatre."
+      },
+      {
+        "field": "4.08",
+        "text": "No postprocedural complications were documented."
+      },
+      {
+        "field": "4.09",
+        "text": "No intraoperative death occurred."
+      },
+      {
+        "field": "5.01",
+        "text": "Device manufacturer: Medtronic."
+      },
+      {
+        "field": "5.02",
+        "text": "The device model is Micra."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial number: SYN-C-001."
+      },
+      {
+        "field": "5.04",
+        "text": "Device size: 25 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "NYHA class II before the procedure."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient has never smoked."
+      },
+      {
+        "field": "6.03",
+        "text": "The patient has type 2 diabetes."
+      },
+      {
+        "field": "6.04",
+        "text": "No pulmonary disease was reported."
+      },
+      {
+        "field": "6.06",
+        "text": "No ischaemic heart disease was reported."
+      },
+      {
+        "field": "7.01",
+        "text": "The measured defect size was 12 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "A sizing balloon was used."
+      },
+      {
+        "field": "7.03",
+        "text": "Two stents placed at the intervention."
+      },
+      {
+        "field": "7.04",
+        "text": "There was no adverse event."
+      },
+      {
+        "field": "7.05",
+        "text": "No coronary compression was observed."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  },
+  {
+    "id": "SYN-D",
+    "split": "heldout",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "The record describes repaired TOF."
+      },
+      {
+        "field": "2.02",
+        "text": "The history includes a prior repair."
+      },
+      {
+        "field": "2.03",
+        "text": "Body weight is 57.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Body height is 165 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "A prenatal diagnosis is recorded."
+      },
+      {
+        "field": "2.05",
+        "text": "Epilepsy is noted in the preprocedure history."
+      },
+      {
+        "field": "2.06b",
+        "text": "A confirmed diagnosis of Down syndrome is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "Possible infective endocarditis is being investigated; confirmation is pending."
+      },
+      {
+        "field": "2.08",
+        "text": "The report describes normal LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "The report describes normal RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "The intervention was urgent."
+      },
+      {
+        "field": "3.01c",
+        "text": "There was no return to theatre."
+      },
+      {
+        "field": "3.07",
+        "text": "An EP study was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "A redo sternotomy was undertaken."
+      },
+      {
+        "field": "3.09",
+        "text": "The operative record describes a VSD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated on table."
+      },
+      {
+        "field": "4.08",
+        "text": "No complications were reported."
+      },
+      {
+        "field": "4.09",
+        "text": "No death attributable to the procedure was reported."
+      },
+      {
+        "field": "5.01",
+        "text": "The device was supplied by Abbott."
+      },
+      {
+        "field": "5.02",
+        "text": "The record lists an Azure device."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial no: SYN-D-002."
+      },
+      {
+        "field": "5.04",
+        "text": "The selected device measured 26 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "New York Heart Association class III before intervention."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient is an ex-smoker."
+      },
+      {
+        "field": "6.03",
+        "text": "Insulin dependent diabetes is recorded."
+      },
+      {
+        "field": "6.04",
+        "text": "Asthma is documented."
+      },
+      {
+        "field": "6.06",
+        "text": "There is a prior myocardial infarction in the history."
+      },
+      {
+        "field": "7.01",
+        "text": "The stretched diameter was 11 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "Balloon sizing was documented."
+      },
+      {
+        "field": "7.03",
+        "text": "One coil deployed during the procedure."
+      },
+      {
+        "field": "7.04",
+        "text": "A major complication is mentioned in the previous episode, not this procedure."
+      },
+      {
+        "field": "7.05",
+        "text": "No vessel perforation was identified."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  },
+  {
+    "id": "SYN-E",
+    "split": "heldout",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "The record describes repaired TOF."
+      },
+      {
+        "field": "2.02",
+        "text": "The history includes a prior repair."
+      },
+      {
+        "field": "2.03",
+        "text": "Body weight is 58.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Body height is 166 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "A prenatal diagnosis is recorded."
+      },
+      {
+        "field": "2.05",
+        "text": "Epilepsy is noted in the preprocedure history."
+      },
+      {
+        "field": "2.06b",
+        "text": "A confirmed diagnosis of Down syndrome is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "Possible infective endocarditis is being investigated; confirmation is pending."
+      },
+      {
+        "field": "2.08",
+        "text": "The report describes normal LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "The report describes normal RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "The intervention was urgent."
+      },
+      {
+        "field": "3.01c",
+        "text": "There was no return to theatre."
+      },
+      {
+        "field": "3.07",
+        "text": "An EP study was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "A redo sternotomy was undertaken."
+      },
+      {
+        "field": "3.09",
+        "text": "The operative record describes a VSD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated on table."
+      },
+      {
+        "field": "4.08",
+        "text": "No complications were reported."
+      },
+      {
+        "field": "4.09",
+        "text": "No death attributable to the procedure was reported."
+      },
+      {
+        "field": "5.01",
+        "text": "The device was supplied by Abbott."
+      },
+      {
+        "field": "5.02",
+        "text": "The record lists an Azure device."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial no: SYN-E-002."
+      },
+      {
+        "field": "5.04",
+        "text": "The selected device measured 27 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "New York Heart Association class III before intervention."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient is an ex-smoker."
+      },
+      {
+        "field": "6.03",
+        "text": "Insulin dependent diabetes is recorded."
+      },
+      {
+        "field": "6.04",
+        "text": "Asthma is documented."
+      },
+      {
+        "field": "6.06",
+        "text": "There is a prior myocardial infarction in the history."
+      },
+      {
+        "field": "7.01",
+        "text": "The stretched diameter was 11 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "Balloon sizing was documented."
+      },
+      {
+        "field": "7.03",
+        "text": "One coil deployed during the procedure."
+      },
+      {
+        "field": "7.04",
+        "text": "A major complication is mentioned in the previous episode, not this procedure."
+      },
+      {
+        "field": "7.05",
+        "text": "No vessel perforation was identified."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  },
+  {
+    "id": "SYN-F",
+    "split": "heldout",
+    "documentDate": "2025-04-29",
+    "relation": "procedure",
+    "passages": [
+      {
+        "field": "2.01",
+        "text": "The record describes repaired TOF."
+      },
+      {
+        "field": "2.02",
+        "text": "The history includes a prior repair."
+      },
+      {
+        "field": "2.03",
+        "text": "Body weight is 59.2 kg."
+      },
+      {
+        "field": "2.03b",
+        "text": "Body height is 167 cm."
+      },
+      {
+        "field": "2.04",
+        "text": "A prenatal diagnosis is recorded."
+      },
+      {
+        "field": "2.05",
+        "text": "Epilepsy is noted in the preprocedure history."
+      },
+      {
+        "field": "2.06b",
+        "text": "A confirmed diagnosis of Down syndrome is documented."
+      },
+      {
+        "field": "2.07",
+        "text": "Possible infective endocarditis is being investigated; confirmation is pending."
+      },
+      {
+        "field": "2.08",
+        "text": "The report describes normal LV function."
+      },
+      {
+        "field": "2.09",
+        "text": "The report describes normal RV function."
+      },
+      {
+        "field": "3.01b",
+        "text": "The intervention was urgent."
+      },
+      {
+        "field": "3.01c",
+        "text": "There was no return to theatre."
+      },
+      {
+        "field": "3.07",
+        "text": "An EP study was performed."
+      },
+      {
+        "field": "3.08",
+        "text": "A redo sternotomy was undertaken."
+      },
+      {
+        "field": "3.09",
+        "text": "The operative record describes a VSD repair."
+      },
+      {
+        "field": "4.07",
+        "text": "The patient was extubated on table."
+      },
+      {
+        "field": "4.08",
+        "text": "No complications were reported."
+      },
+      {
+        "field": "4.09",
+        "text": "No death attributable to the procedure was reported."
+      },
+      {
+        "field": "5.01",
+        "text": "The device was supplied by Abbott."
+      },
+      {
+        "field": "5.02",
+        "text": "The record lists an Azure device."
+      },
+      {
+        "field": "5.03",
+        "text": "Serial no: SYN-F-002."
+      },
+      {
+        "field": "5.04",
+        "text": "The selected device measured 28 mm."
+      },
+      {
+        "field": "6.01",
+        "text": "New York Heart Association class III before intervention."
+      },
+      {
+        "field": "6.02",
+        "text": "The patient is an ex-smoker."
+      },
+      {
+        "field": "6.03",
+        "text": "Insulin dependent diabetes is recorded."
+      },
+      {
+        "field": "6.04",
+        "text": "Asthma is documented."
+      },
+      {
+        "field": "6.06",
+        "text": "There is a prior myocardial infarction in the history."
+      },
+      {
+        "field": "7.01",
+        "text": "The stretched diameter was 11 mm."
+      },
+      {
+        "field": "7.02",
+        "text": "Balloon sizing was documented."
+      },
+      {
+        "field": "7.03",
+        "text": "One coil deployed during the procedure."
+      },
+      {
+        "field": "7.04",
+        "text": "A major complication is mentioned in the previous episode, not this procedure."
+      },
+      {
+        "field": "7.05",
+        "text": "No vessel perforation was identified."
+      }
+    ],
+    "limitations": "Engineered dictionary-retrieval examples. Not an expert-validated clinical record or coding gold standard."
+  }
+]

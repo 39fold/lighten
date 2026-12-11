@@ -1,0 +1,20 @@
+ 07 Congenital cardiac MDT note
+ Document date: 19/03/2019      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Discussion: Reviewed symptoms, MRI (RVEDVi 158 mL/m²; RVEF 48%), severe pulmonary regurgitation, QRS 164 ms
+ and exercise limitation.
+
+ Consensus: Pulmonary valve replacement is likely to be indicated. Need updated MRI and CT assessment of
+ RVOT/conduit anatomy before selecting transcatheter versus surgical approach.
+
+ Actions: Book MRI/CT; obtain childhood operative reports; discuss risks and options with patient and family.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 10

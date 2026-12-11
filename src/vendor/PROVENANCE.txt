@@ -1,0 +1,21 @@
+OCR payloads were extracted from the user-supplied initial HTML prototype.
+They were not replaced with a new upstream version during implementation.
+Only the Tesseract library script's surrounding HTML indentation/blank lines were
+normalized; the manifest retains its original wrapped checksum as well.
+
+manifest.json records the original HTML checksum, the original dictionary CSV
+checksum and byte/checksum identities of the retained library and worker.
+The exact upstream package versions were not independently reconstructed; do
+not infer them from current upstream releases.
+
+The template retains all third-party licence notices supplied with the HTML,
+including Tesseract.js/Tesseract and supporting JavaScript/WASM dependencies.
+The library's generated licence-file comment refers to its upstream build;
+the readable notice collection is embedded in the distributed HTML.
+
+The working dictionary was extracted to src/data/dictionary.json without changing
+its rows or provisional code hints. The build hashes that source file and embeds
+the result in the v2 case contract. The legacy CSV hash remains provenance only.
+
+Do not mistake the repository's MIT licence for relicensing of third-party code,
+language data or models. No optional model runtime/weights are shipped.

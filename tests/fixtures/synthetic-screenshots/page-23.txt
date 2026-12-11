@@ -1,0 +1,17 @@
+ 20 CT cardiac report
+ Document date: 19/06/2023      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Findings: Bioprosthetic pulmonary valve leaflets show focal thickening and restricted excursion. No definite peri-valvular
+ collection. RVOT anatomy suitable for consideration of valve-in-valve intervention, subject to invasive assessment.
+
+ Impression: Possible structural valve degeneration. No CT evidence of abscess.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 23

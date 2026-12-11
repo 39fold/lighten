@@ -1,0 +1,27 @@
+ 11 Cardiac ICU progress notes
+ Document date: 21/08/2019–24/08/2019       |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID:
+ SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ 21/08 18:00: Post-operative day 0. Extubated at 16:40. On low-dose noradrenaline, weaning. HR 108, BP 102/58, SpO■
+ 98% on 2 L oxygen. Lactate 2.1 mmol/L.
+
+ 22/08 08:00: POD1. Off vasopressor support. Mobilising to chair. HR 96, BP 108/64, SpO■ 96% on 1 L. Lactate 1.2.
+ Chest drain output acceptable.
+
+ 23/08 09:00: POD2. Afebrile. Oxygen discontinued, SpO■ 96% room air. Mild incisional pain. Creatinine 78 µmol/L. No
+ sustained arrhythmia.
+
+ 24/08 10:00: POD3. Mobilising independently on ward. HR 84, BP 112/68, SpO■ 97%. Chest drains removed. Wound
+ clean and dry.
+
+ Plan: Transfer to cardiac ward; continue telemetry and physiotherapy.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 14

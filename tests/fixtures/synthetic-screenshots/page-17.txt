@@ -1,0 +1,23 @@
+ 14 Emergency department attendance
+ Document date: 03/01/2020      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Presenting complaint: Palpitations and light-headedness lasting approximately 20 minutes while seated. No collapse,
+ chest pain or breathlessness.
+
+ Observations: HR 118 on arrival, later 86; BP 122/74; SpO■ 98%; temperature 36.8°C.
+
+ ECG: Sinus rhythm with RBBB; QRS 152 ms. No sustained arrhythmia on recorded ECG.
+
+ Bloods: Troponin below assay threshold; potassium 3.8 mmol/L; magnesium 0.82 mmol/L; NT-proBNP 118 ng/L.
+
+ Outcome: Symptoms resolved. Discharged with urgent ACHD advice and ambulatory rhythm monitoring arranged.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 17

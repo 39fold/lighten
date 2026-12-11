@@ -1,0 +1,29 @@
+ 37 ACHD annual review
+ Document date: 18/06/2026      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ History: Working full time and walking regularly. Can climb three flights of stairs. No oedema, orthopnoea, syncope or
+ sustained palpitations.
+
+ Observations: HR 72; BP 122/76; SpO■ 98%; weight 62.1 kg.
+
+ ECG: Sinus rhythm, RBBB, QRS 154 ms.
+
+ Echo: Surgical pulmonary valve peak gradient 17 mmHg, trivial regurgitation. RV mildly-to-moderately dilated with mildly
+ reduced systolic function. LV EF 61%.
+
+ Bloods: NT-proBNP 142 ng/L; creatinine 79 µmol/L; potassium 4.1 mmol/L; sodium 140 mmol/L.
+
+ Assessment: Clinically stable with sustained improvement after redo pulmonary valve replacement. Residual RV
+ dilatation and mildly reduced function persist.
+
+ Plan: Continue ACHD surveillance; MRI in 12 months; review medication and long-term antiplatelet strategy.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 40

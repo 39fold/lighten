@@ -1,0 +1,18 @@
+ 08 Cardiac MRI report - interval change
+ Document date: 17/06/2019      |   Patient: Alex Morgan (FICTIONAL TRAINING PATIENT)         |   ID: SYN-CHD-00481
+ DOB: 14/03/2004 | Clinical context: Tetralogy of Fallot (TOF), repaired in infancy; subsequent right ventricular outflow tract
+ (RVOT) conduit intervention
+
+
+ Findings: Pulmonary regurgitant fraction 44%. RVEDVi 171 mL/m²; RVESVi 94 mL/m²; RVEF 45%. LV EF 57%.
+
+ Comparison: Compared with October 2018, RV volumes have increased and RVEF has fallen slightly.
+
+ Impression: Progressive RV dilatation with severe pulmonary regurgitation.
+
+ End of document
+
+
+
+
+SYNTHETIC TRAINING RECORD • NOT A REAL PATIENT • NOT FOR CLINICAL USE                                                    Page 11

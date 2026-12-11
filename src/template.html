@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      sizes="any"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23096b62%22%2F%3E%3Cpath%20d%3D%22M9%206h10l5%205v15H9z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M19%206v5h5M13%2015h7M13%2018h5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%2022h22%22%20stroke%3D%22%239ce5ce%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Lighten · Local audit draft</title>
+    <style>
+{{styles}}
+</style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header>
+      <div>
+        <p class="eyebrow">LIGHTEN</p>
+        <h1>Read alongside. Review with evidence.</h1>
+      </div>
+      <div class="privacy">
+        <strong>Processed locally in your browser</strong
+        ><span>No internet required · No uploads · No telemetry</span>
+      </div>
+    </header>
+    <main id="main">
+      <p class="pilot-note"><strong>Synthetic-data proof of concept.</strong> Not validated for clinical use or real patient/personal data.</p>
+      <noscript
+        ><div class="error">
+          This app needs JavaScript and WebAssembly enabled. Nothing is
+          uploaded.
+        </div></noscript
+      >
+      <nav class="steps" aria-label="Workflow">
+        <button id="step-open" aria-current="step">
+          <span>1</span> Open case</button
+        ><button id="step-capture" disabled>
+          <span>2</span> Collect evidence</button
+        ><button id="step-review" disabled>
+          <span>3</span> Review, approve and save
+        </button>
+      </nav>
+      <div id="notice" class="notice" role="status" aria-live="polite">
+        Start a case or reopen a saved case file.
+      </div>
+      <section id="ocr-feedback" class="ocr-feedback" role="status" aria-live="polite" aria-atomic="true" aria-label="Feedback from the last read" hidden>
+        <p id="ocr-feedback-message"></p>
+        <button id="inspect-ocr" type="button">Inspect extracted text</button>
+      </section>
+      <div
+        id="error-summary"
+        class="error"
+        role="alert"
+        tabindex="-1"
+        hidden
+      ></div>
+      <section
+        id="active-case"
+        class="active-case"
+        aria-label="Open case"
+        hidden
+      >
+        <div><strong id="case-info"></strong><span id="save-state"></span></div>
+        <button id="reset">Close case</button>
+      </section>
+      <section id="open-panel" class="card" aria-labelledby="case-heading">
+        <h2 id="case-heading" tabindex="-1">Open a case</h2>
+        <p>
+          Collect evidence for one patient and one procedure. Check each value
+          before confirming it.
+        </p>
+        <form id="case-form">
+          <div class="row">
+            <label
+              >Case reference<input
+                id="reference"
+                maxlength="120"
+                required
+                placeholder="e.g. SYN-CHD-00481"
+                autocomplete="off" /></label
+            ><label
+              >Procedure date <span class="optional">if known</span
+              ><input id="procedure-date" type="date"
+            /></label>
+          </div>
+          <button id="new-case" class="primary" type="submit">Open case</button>
+        </form>
+        <div class="divider">or continue earlier work</div>
+        <label class="file-button"
+          >Open saved case file<input
+            id="restore"
+            type="file"
+            accept="application/json,.json,.lighten.evidence"
+        /></label>
+        <p class="muted">
+          Your case stays in this page until you download it. No account,
+          installation or server is needed.
+        </p>
+        <details>
+          <summary>What will I get?</summary>
+          <p>
+            A draft spreadsheet containing 32 dictionary fields and their review
+            status, plus a case file you can reopen with all source images and
+            unfinished edits. Use the spreadsheet to check and transfer reviewed
+            values into your usual database. It is not a validated NICOR
+            submission file.
+          </p>
+          <p>
+            This pilot reads narrative screenshots. It finds relevant passages
+            and suggests some measurements. You confirm the values and codes.
+            Try the included fictional operation image first.
+          </p>
+        </details>
+      </section>
+      <section
+        id="capture-panel"
+        class="card"
+        aria-labelledby="capture-heading"
+        hidden
+      >
+        <div class="section-heading">
+          <div>
+            <h2 id="capture-heading" tabindex="-1">Collect evidence</h2>
+            <p>
+              Read and scroll while evidence collects. When ready, continue to review; pending reads will finish first.
+            </p>
+          </div>
+          <button id="go-review" class="primary">
+            <span id="review-action">Continue to review</span> <span id="capture-count"></span> →
+          </button>
+        </div>
+        <div class="capture-layout">
+          <div>
+            <details id="sharing-options" open>
+              <summary>Read as you scroll</summary>
+              <p class="muted">
+                Choose a window, check its proposed view and case, then start reading.
+                The live view follows your scrolling and OCR collects changed views
+                automatically. Returning to an unchanged view skips another read.
+                New or changed views are still read. Adjust the area or
+                add document details only when needed. Keep this window visible;
+                choose Change document before reading a different document.
+              </p>
+              <div class="row">
+                <button id="share-screen" class="primary">Choose window to share</button
+                ><button id="stop-sharing" disabled>Stop sharing</button>
+              </div>
+              <p id="sharing-status" class="muted" role="status">
+                Window sharing depends on browser support and device policy.
+                Pasting or choosing an image works independently.
+              </p>
+              <div id="region-controls" hidden>
+                <p class="muted">Live shared view</p>
+                <p id="live-preview-status" class="muted" role="status"></p>
+                <canvas id="region-crop" aria-label="Selected document area preview" hidden></canvas>
+                <p id="region-quality" class="muted"></p>
+                <details id="region-options">
+                <summary>Adjust document area (optional)</summary>
+                <button id="preview-region">Refresh window preview</button>
+                <p id="region-help" class="muted">Drag around the document to exclude banners or navigation, keeping relevant headings. Alternatively use the pixel controls. The initial proposed view includes the whole shared window.</p>
+                <canvas id="region-preview" aria-label="Shared window preview. Drag to select the document area, or use the pixel controls below." aria-describedby="region-help"></canvas>
+                <div class="row crop-controls">
+                  <label>Left<input id="region-x" type="number" min="0" value="0" /></label>
+                  <label>Top<input id="region-y" type="number" min="0" value="0" /></label>
+                  <label>Width<input id="region-w" type="number" min="1" value="800" /></label>
+                  <label>Height<input id="region-h" type="number" min="1" value="600" /></label>
+                </div>
+                <button id="set-region">Set document area</button>
+                </details>
+                <label class="check"><input id="region-confirm" type="checkbox" /><span>I checked that this view is readable, belongs to <strong id="sharing-case-name">this case</strong> and shows the document I want to read.</span></label>
+              </div>
+              <div class="row session-buttons">
+                <button id="start-session" class="primary" disabled>Start automatic reading</button>
+                <button id="pause-session" disabled>Pause collection</button>
+                <button id="resume-session" disabled>Resume collection</button>
+                <button id="change-document" disabled>Change document</button>
+              </div>
+            </details>
+            <details id="image-options">
+            <summary>Use screenshots instead</summary>
+            <label class="file-button"
+              >Choose screenshot<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+            <button id="synthetic-example">Try fictional operation image</button>
+            <button id="snapshot" disabled>Take snapshot of selected view</button>
+            <button id="capture-now" disabled>Read this view now (optional)</button>
+            <p class="muted">Read this view now also lets you retry a previously read view.</p>
+            <button id="discard-pending" disabled>Discard waiting image</button>
+            <p class="muted">Discard removes only the waiting image. Captured evidence and review edits are kept.</p>
+            <div id="image-placeholder" class="placeholder">
+              Your screenshot will appear here.
+            </div>
+            <img
+              id="pending-image"
+              alt="Screenshot waiting to be read"
+              hidden
+            />
+            <details id="crop-options" hidden>
+              <summary>Crop image (optional)</summary>
+              <p class="muted">
+                Keep the relevant heading and its text together. These are pixel
+                coordinates in the current image.
+              </p>
+              <div class="row crop-controls">
+                <label
+                  >Left<input
+                    id="crop-x"
+                    type="number"
+                    min="0"
+                    value="0" /></label
+                ><label
+                  >Top<input
+                    id="crop-y"
+                    type="number"
+                    min="0"
+                    value="0" /></label
+                ><label
+                  >Width<input
+                    id="crop-w"
+                    type="number"
+                    min="1"
+                    value="800" /></label
+                ><label
+                  >Height<input
+                    id="crop-h"
+                    type="number"
+                    min="1"
+                    value="600" /></label
+                ><button id="apply-crop">Apply crop</button>
+              </div>
+            </details>
+            </details>
+            <video id="screen-video" autoplay muted playsinline hidden></video>
+          </div>
+          <form id="capture-form">
+            <section id="live-evidence" aria-labelledby="live-evidence-heading" hidden>
+              <h3 id="live-evidence-heading">Latest extracted passages</h3>
+              <p id="live-summary" class="muted" role="status"></p>
+              <div id="live-findings"></div>
+            </section>
+            <details id="source-details">
+            <summary>Document details (optional for shared reading)</summary>
+            <label
+              >Document name<input
+                id="document-id"
+                maxlength="160"
+                placeholder="e.g. Operation note, 29 April 2025"
+                autocomplete="off"
+                required
+            /></label>
+            <p class="muted">
+              Shared documents receive a unique label. Add a title or date if known.
+              Keep the same label for one document; choose Change document for another.
+            </p>
+            <div class="row">
+              <label
+                >Document date <span class="optional">if known</span
+                ><input id="document-date" type="date" /></label
+              ><label
+                >When does this document apply?<select id="relation">
+                  <option value="unknown">Not specified</option>
+                  <option value="historical">Earlier history</option>
+                  <option value="preprocedure">Before this procedure</option>
+                  <option value="procedure">This procedure</option>
+                  <option value="postprocedure">After this procedure</option>
+                </select></label
+              >
+            </div>
+            </details>
+            <label id="manual-case-check" class="check"
+              ><input id="same-patient" type="checkbox" /><span
+                >I checked that this image or reading session belongs to
+                <strong id="confirm-case-name">this case</strong>.</span
+              ></label
+            >
+            <button id="run-ocr" class="primary" type="submit" disabled>
+              Read screenshot locally</button
+            ><progress
+              id="ocr-progress"
+              max="1"
+              value="0"
+              aria-label="Reading screenshot"
+              hidden
+            ></progress>
+            <p id="ocr-status" class="muted" role="status">
+              Choose or paste a screenshot to begin.
+            </p>
+          </form>
+        </div>
+        <div id="reading-status" class="session-status" role="status" aria-live="polite">Collection is stopped. Sharing a window alone does not read it.</div>
+        <p class="pilot-note"><strong>Next: review your evidence.</strong> Choose <strong>Continue to review</strong> above, check a source and value, then choose <strong>Approve &amp; next</strong> for each field. Collection and suggestions remain provisional. Lighten has no database connection and never writes to an EPR or audit database.</p>
+        <button id="go-review-bottom" class="primary" type="button">Continue to review →</button>
+        <p id="case-capacity" class="muted"></p>
+        <details id="evidence-file-options">
+          <summary>Long sessions: optional local evidence file</summary>
+          <p>Choose a local file explicitly to keep older source images out of RAM. It stores provisional evidence, not database entries. Save the case before closing; only completed checkpoints can be reopened. Browser support and device policy may limit this option.</p>
+          <button id="choose-evidence-file" type="button">Choose local evidence file</button>
+          <p id="evidence-file-status" class="muted" role="status">Memory-only collection is limited to 80 captured views. No evidence file has been enabled.</p>
+        </details>
+        <details id="collection-gaps" hidden><summary>Collection interruptions — revisit these views</summary><ul id="gap-list"></ul></details>
+        <details id="capture-list">
+          <summary>
+            Images already added <span id="capture-list-count"></span>
+          </summary>
+          <div id="captures"></div>
+          <button id="more-captures" type="button" hidden>Show 50 more captured views</button>
+        </details>
+      </section>
+      <section id="review-panel" aria-labelledby="review-heading" hidden>
+        <div class="card record-heading">
+          <div>
+            <h2 id="review-heading" tabindex="-1">
+              Review, approve and save
+            </h2>
+            <p id="progress-text"></p>
+            <progress id="review-progress" value="0" max="32" aria-label="Fields with an approved review decision"></progress>
+            <p class="muted">
+              Check the source, then Approve, Change or Defer each field.
+              Capture boundaries may omit qualifiers; inspect adjacent views when needed.
+            </p>
+          </div>
+          <div class="download-actions">
+            <button id="save-session" class="primary">
+              Download case to continue later</button
+            ><button id="export-csv">Download draft spreadsheet</button>
+          </div>
+          <p id="download-help" class="muted">
+            The case file keeps images and unfinished edits. The spreadsheet
+            contains confirmed values; unfinished fields stay blank.
+          </p>
+          <label id="download-ack-row" class="check" hidden
+            ><input id="download-ack" type="checkbox" /><span
+              >I checked that my case file finished downloading.</span
+            ></label
+          >
+        </div>
+        <p id="review-guidance" class="review-guidance"></p>
+        <details id="interpretation-options" class="card">
+          <summary>Interpret collected text with your local Ollama server (optional)</summary>
+          <p>Export a text-only request, run the optional Lighten Odin tool through your configured SSH tunnel, then import its result here. This step sends the selected case text to that server; OCR and normal review stay in this browser. Nothing is sent automatically.</p>
+          <p>The model proposes findings and a dated evidence narrative. Its claims can be wrong. Check all source images, chronology and qualifiers; no field or code is approved by importing a result.</p>
+          <label class="check"><input id="interpretation-synthetic" type="checkbox" /><span>This case contains fictional/synthetic material only.</span></label>
+          <button id="interpretation-export" type="button">Export interpretation request</button>
+          <label class="file-button">Import interpretation result<input id="interpretation-import" type="file" accept="application/json,.json" /></label>
+          <p class="muted">Use the optional tool's <code>interpret</code> command with an explicit loopback endpoint, installed model and <code>--synthetic</code>. The complete request is limited to 16 KB and is never silently truncated. New captured text requires a fresh interpretation. Save the case to retain imported proposals.</p>
+        </details>
+        <div id="review-complete" class="review-guidance" tabindex="-1" hidden>
+          <strong>Every field has a review decision.</strong>
+          <p>Save the case to keep your evidence and decisions. Download the draft spreadsheet when ready to transfer reviewed values.</p>
+        </div>
+        <div class="review-layout">
+          <details id="field-navigation" class="card record-table-panel">
+            <summary>Browse all fields or revisit a decision</summary>
+            <label
+              >Show fields<select id="field-filter">
+                <option value="all">All 32 fields</option>
+                <option value="evidence">Fields with source information</option>
+                <option value="needs">Fields needing review</option>
+              </select></label
+            >
+            <div
+              class="table-scroll"
+              tabindex="0"
+              aria-label="Draft record fields"
+            >
+              <table>
+                <caption class="sr-only">
+                  Select a field to review its value and evidence
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Field</th>
+                    <th scope="col">Value</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="record-rows"></tbody>
+              </table>
+            </div>
+          </details>
+          <section
+            id="field-editor"
+            class="card"
+            aria-labelledby="field-heading"
+          >
+            <div class="section-heading">
+              <h3 id="field-heading" tabindex="-1">Select a field</h3>
+              <span id="field-state" class="status-pill"></span>
+            </div>
+            <p id="field-position" class="muted"></p>
+            <p id="episode-context" class="muted"></p>
+            <ul id="field-warnings" class="field-warnings" aria-label="Evidence requiring judgement" hidden></ul>
+            <div class="evidence-layout">
+              <section aria-label="Source evidence">
+                <div class="section-heading">
+                  <h4>Original image</h4>
+                  <button id="enlarge-source" disabled>Enlarge image</button>
+                </div>
+                <p id="review-source-name" class="muted">
+                  Select a source passage below.
+                </p>
+                <div class="source-frame"><img id="review-source-image" alt="" hidden /><canvas id="review-source-overlay" aria-hidden="true"></canvas></div>
+                <p id="highlight-status" class="muted">Check the original image; OCR highlights are approximate.</p>
+                <div id="candidates" class="candidates" tabindex="-1"></div>
+                <details id="manual-evidence">
+                  <summary>Attach a source the search missed</summary>
+                  <p class="muted">
+                    Choose an image and copy the relevant passage from its
+                    extracted text. Enter any correction in the reviewed value
+                    after checking the original image.
+                  </p>
+                  <label
+                    >Source image<select id="manual-capture"></select></label
+                  ><button id="view-manual-source">
+                    Show this source image</button
+                  ><label
+                    >Extracted text<textarea
+                      id="manual-source-text"
+                      rows="5"
+                      readonly
+                    ></textarea></label
+                  ><label
+                    >Supporting passage<textarea
+                      id="manual-quote"
+                      rows="3"
+                      maxlength="2000"
+                    ></textarea></label
+                  ><button id="attach-source">
+                    Attach passage to this field
+                  </button>
+                </details>
+              </section>
+              <form id="review-form">
+                <h4>Field proposal</h4>
+                <p id="proposal-summary" class="proposal-summary" tabindex="-1"></p>
+                <div id="proposal-details" class="muted"></div>
+                <fieldset id="proposal-options" hidden>
+                  <legend>Values prepared from the evidence</legend>
+                  <div id="proposal-rows"></div>
+                </fieldset>
+                <p class="muted">Approve confirms this field. Change corrects it or records Unknown with a reason.</p>
+                <div id="correction-editor" hidden>
+                <h4>Correct this decision</h4>
+                <label
+                  >Review outcome<select id="decision">
+                    <option value="unreviewed">Still reviewing</option>
+                    <option value="accepted">Value awaiting my approval</option>
+                    <option value="unknown">
+                      Unknown / insufficient information
+                    </option>
+                    <option value="not_applicable">Not applicable</option>
+                  </select></label
+                >
+                <label
+                  >Reviewed value<textarea
+                    id="value"
+                    rows="3"
+                    maxlength="2000"
+                    aria-describedby="value-help"
+                    placeholder="Check the original image, then enter the value"
+                  ></textarea>
+                </label>
+                <p id="value-help" class="muted"></p>
+                <details id="coding-details">
+                  <summary>Code and decision note</summary>
+                  <label
+                    >Reviewed code <span class="optional">optional</span
+                    ><input id="code" maxlength="2000" autocomplete="off"
+                  /></label>
+                  <p class="muted">
+                    Dictionary hints are provisional. Verify codes against your
+                    audit definitions.
+                  </p>
+                  <label
+                    >Decision note<textarea
+                      id="review-note"
+                      rows="3"
+                      maxlength="2000"
+                    ></textarea>
+                  </label>
+                </details>
+                </div>
+                <div id="reviewer-entry"><label
+                  >Reviewer initials<input
+                    id="reviewer"
+                    maxlength="120"
+                    autocomplete="off"
+                    aria-describedby="reviewer-help"
+                /></label>
+                <p id="reviewer-help" class="muted">Enter once; reused for the next fields in this case.</p></div>
+                <p id="reviewer-summary" class="muted" hidden></p>
+                <button id="change-reviewer" type="button" aria-expanded="false" aria-controls="reviewer-entry" hidden>Change initials</button>
+                <p id="field-save-hint" class="muted">
+                  Edits are kept in this page and in case downloads. Confirm the
+                  field to include its value in the spreadsheet.
+                </p>
+                <div class="approval-actions">
+                <button id="approve-next" class="primary" type="submit">Approve &amp; next →</button>
+                <button id="change-proposal" type="button" aria-expanded="false" aria-controls="correction-editor">Change</button>
+                <button id="confirm-field" type="submit">
+                  Approve this field</button
+                ><button id="discard-edit" type="button" hidden>
+                  Discard unconfirmed edit</button
+                ><button id="next-field" type="button">
+                  Defer →
+                </button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+        <button id="add-more">← Collect more evidence</button>
+      </section>
+      <footer>
+        <p>
+          <strong
+            >Local browser processing. No internet required. No
+            telemetry.</strong
+          >
+          This file includes its own text-reading engine and working dictionary.
+        </p>
+        <details>
+          <summary>Privacy, compatibility and audit scope</summary>
+          <p>
+            Images and extracted text are processed inside this browser. This
+            app makes no network requests, uses no analytics or telemetry, and
+            does not upload data. Your case is kept in page memory until you
+            download a file. Downloads and the clipboard are managed by your
+            browser and operating system.
+          </p>
+          <p>
+            Open the HTML file in a current browser with JavaScript and
+            WebAssembly enabled. No installation or server is required. Managed
+            policies can disable local files, screen sharing or WebAssembly;
+            this app cannot override them. These privacy statements describe
+            this app, not independent browser or operating-system services.
+          </p>
+          <p>
+            The draft uses the supplied 32-field working dictionary. It needs
+            specialist checking and is not a validated NICOR submission file.
+            Narrative reports are the initial scope; tables and handwriting need
+            manual interpretation. One document may describe several events:
+            check that each finding applies to the intended procedure.
+          </p>
+          <p id="build-info" class="muted"></p>
+        </details>
+      </footer>
+      <details class="card">
+        <summary>Third-party licences</summary>
+        <pre>
+BUFFER-LICENSE.txt
+The MIT License (MIT)
+
+Copyright (c) Feross Aboukhadijeh, and other contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+IEEE754-LICENSE.txt
+Copyright 2008 Fair Oaks Labs, Inc.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+REGENERATOR-LICENSE.txt
+MIT License
+
+Copyright (c) 2014-present, Facebook, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+TESSERACT-JS-LICENSE.txt
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;{}&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+TESSERACT-LICENSE.txt
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;{}&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright {yyyy} {name of copyright owner}
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+
+WORKER-NOTICES.txt
+/*!
+ * The buffer module from node.js, for the browser.
+ *
+ * @author   Feross Aboukhadijeh &lt;https://feross.org&gt;
+ * @license  MIT
+ */
+
+/*! ieee754. BSD-3-Clause License. Feross Aboukhadijeh &lt;https://feross.org/opensource&gt; */
+
+/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/facebook/regenerator/blob/main/LICENSE */
+
+/** @license zlib.js 2012 - imaya [ https://github.com/imaya/zlib.js ] The MIT License */
+
+
+WRAPPER-NOTICES.txt
+/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/facebook/regenerator/blob/main/LICENSE */
+
+
+ZLIBJS-LICENSE.txt
+/**
+ * @license
+ * zlib.js
+ * JavaScript Zlib Library
+ * https://github.com/imaya/zlib.js
+ *
+ * The MIT License
+ *
+ * Copyright (c) 2012 imaya
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the &quot;Software&quot;), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+</pre>
+      </details>
+      <details>
+        <summary>Odin runtime licence</summary>
+        <pre>{{odin_license}}</pre>
+      </details>
+    </main>
+    <dialog id="source-dialog" aria-labelledby="source-heading">
+      <button id="close-source">Close image</button>
+      <h2 id="source-heading"></h2>
+      <div class="row">
+        <button id="previous-source" disabled>Previous captured view</button>
+        <button id="next-source" disabled>Next captured view</button>
+      </div>
+      <p id="source-position" class="muted"></p>
+      <div class="source-frame"><img id="source-image" alt="" /><canvas id="source-overlay" aria-hidden="true"></canvas></div>
+      <h3>Machine-extracted text — check against the image</h3>
+      <pre id="source-text"></pre>
+    </dialog>
+    <script>
+{{library}}
+</script>
+    <script>
+{{assets}}
+</script>
+    <script>
+{{core}}
+</script>
+    <script>
+{{ui}}
+</script>
+  </body>
+</html>

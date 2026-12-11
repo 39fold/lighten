@@ -1,0 +1,5186 @@
+[
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "tetralogy of fallot",
+    "value_hint": "010101",
+    "notes": "Primary diagnosis ToF - verify over-coding rule for VSD and RVOTO components",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "tetralogy",
+    "value_hint": "010101",
+    "notes": "Shorthand for ToF - verify full diagnosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "fallot",
+    "value_hint": "010101",
+    "notes": "Shorthand for ToF - verify full diagnosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "tof",
+    "value_hint": "010101",
+    "notes": "Abbreviation for ToF - verify full diagnosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "atrial septal defect",
+    "value_hint": "050402",
+    "notes": "May be secundum ASD - check anatomical subtype",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "secundum asd",
+    "value_hint": "050402",
+    "notes": "Secundum ASD - most common type",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "secundum atrial septal defect",
+    "value_hint": "050402",
+    "notes": "Secundum ASD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "asd within oval fossa",
+    "value_hint": "050402",
+    "notes": "Specific descriptor for secundum ASD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "ventricular septal defect",
+    "value_hint": "071000",
+    "notes": "Primary VSD - check subtype",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "perimembranous vsd",
+    "value_hint": "",
+    "notes": "Perimembranous subtype - verify EPCC subcode",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "muscular vsd",
+    "value_hint": "",
+    "notes": "Muscular subtype - verify EPCC subcode",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "inlet vsd",
+    "value_hint": "",
+    "notes": "Inlet VSD - per working notes large inlet muscular VSD = inlet VSD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "outlet vsd",
+    "value_hint": "",
+    "notes": "Outlet subtype - verify EPCC subcode",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "malaligned outlet septum",
+    "value_hint": "071012",
+    "notes": "VSD with malaligned outlet septum - verified code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "malaligned vsd",
+    "value_hint": "071012",
+    "notes": "VSD with malaligned outlet septum",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "atrioventricular septal defect",
+    "value_hint": "060600",
+    "notes": "AVSD - check complete vs partial",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "complete avsd",
+    "value_hint": "060600",
+    "notes": "Complete AVSD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "partial avsd",
+    "value_hint": "",
+    "notes": "Partial AVSD - verify EPCC subcode",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "unbalanced avsd",
+    "value_hint": "060600",
+    "notes": "Unbalanced AVSD - use standard code until subcode verified",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "common atrioventricular valve",
+    "value_hint": "",
+    "notes": "AVSD terminology - code as AVSD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "avsd",
+    "value_hint": "060600",
+    "notes": "Abbreviation for AVSD",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "hypoplastic left heart",
+    "value_hint": "010109",
+    "notes": "HLHS - single ventricle pathway",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "hlhs",
+    "value_hint": "010109",
+    "notes": "Abbreviation for HLHS",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "hypoplastic left heart syndrome",
+    "value_hint": "010109",
+    "notes": "Full term for HLHS",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary stenosis",
+    "value_hint": "090592",
+    "notes": "Check valvar vs subvalvar vs supravalvar subtype",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary valve stenosis",
+    "value_hint": "090592",
+    "notes": "Valvar pulmonary stenosis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "right ventricular outflow tract obstruction",
+    "value_hint": "",
+    "notes": "RVOTO - check if within ToF or standalone",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "rvoto",
+    "value_hint": "",
+    "notes": "Abbreviation - check if component of ToF or independent",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "aortic stenosis",
+    "value_hint": "091592",
+    "notes": "Check valvar vs subvalvar vs supravalvar",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "lvoto",
+    "value_hint": "",
+    "notes": "Left ventricular outflow tract obstruction",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "left ventricular outflow tract obstruction",
+    "value_hint": "",
+    "notes": "LVOTO - check subtype",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "coarctation",
+    "value_hint": "092901",
+    "notes": "Coarctation of aorta - check for recoarctation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "coarctation of the aorta",
+    "value_hint": "092901",
+    "notes": "Full term",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "coarct",
+    "value_hint": "",
+    "notes": "Abbreviation for coarctation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "recoarctation",
+    "value_hint": "",
+    "notes": "Signals prior coarctation repair - check field 2.02",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "transposition of the great arteries",
+    "value_hint": "010102",
+    "notes": "Check whether VSD present - determines subcode",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "tga",
+    "value_hint": "",
+    "notes": "Abbreviation for transposition - verify subtype",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "d-tga",
+    "value_hint": "",
+    "notes": "Dextro TGA - most common form",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "arterial switch",
+    "value_hint": "",
+    "notes": "Prior TGA repair - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "jatene",
+    "value_hint": "",
+    "notes": "Alternative name for arterial switch",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "double outlet right ventricle",
+    "value_hint": "010104",
+    "notes": "DORV - check subtype carefully",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "dorv",
+    "value_hint": "010104",
+    "notes": "Abbreviation - verify subtype",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "taussig-bing",
+    "value_hint": "010118",
+    "notes": "DORV with subpulmonary VSD - behaves like TGA",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "taussig bing",
+    "value_hint": "010118",
+    "notes": "Alternative spelling",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "subaortic vsd",
+    "value_hint": "010140",
+    "notes": "DORV subaortic VSD type",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "subpulmonary vsd",
+    "value_hint": "010118",
+    "notes": "DORV transposition type",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "non-committed vsd",
+    "value_hint": "010119",
+    "notes": "DORV non-committed VSD - most complex",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary atresia with intact ventricular septum",
+    "value_hint": "010107",
+    "notes": "PA/IVS - usually single ventricle",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pa/ivs",
+    "value_hint": "010107",
+    "notes": "Abbreviation for pulmonary atresia with intact septum",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary atresia with ventricular septal defect",
+    "value_hint": "010106",
+    "notes": "PA/VSD - check RV size",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pa/vsd",
+    "value_hint": "010106",
+    "notes": "Abbreviation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary atresia with vsd and mapcas",
+    "value_hint": "010125",
+    "notes": "Requires two codes - add 090801 also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "mapcas",
+    "value_hint": "090801",
+    "notes": "Major aortopulmonary collateral arteries - requires 010125 also",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "major aortopulmonary collateral",
+    "value_hint": "090801",
+    "notes": "MAPCAs - requires 010125 also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary atresia",
+    "value_hint": "",
+    "notes": "Distinct from pulmonary stenosis - verify code carefully",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "tricuspid atresia",
+    "value_hint": "060101",
+    "notes": "Always single ventricle - Fontan pathway",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "mitral atresia",
+    "value_hint": "060201",
+    "notes": "Single ventricle - LV hypoplastic",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "double inlet left ventricle",
+    "value_hint": "010404",
+    "notes": "DILV - single ventricle",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "dilv",
+    "value_hint": "010404",
+    "notes": "Abbreviation for double inlet left ventricle",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "double inlet ventricle",
+    "value_hint": "010114",
+    "notes": "Both atria drain into single ventricle",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "heterotaxy",
+    "value_hint": "030102",
+    "notes": "Code with subtype - right or left isomerism",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "situs ambiguus",
+    "value_hint": "030102",
+    "notes": "Alternative term for heterotaxy",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "right isomerism",
+    "value_hint": "030104",
+    "notes": "Code alongside 030102",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "asplenia",
+    "value_hint": "030104",
+    "notes": "Right isomerism - code alongside 030102",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "left isomerism",
+    "value_hint": "030105",
+    "notes": "Code alongside 030102",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "polysplenia",
+    "value_hint": "030105",
+    "notes": "Left isomerism - code alongside 030102",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "isomerism",
+    "value_hint": "",
+    "notes": "Check right or left to determine subtype code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "patent ductus arteriosus",
+    "value_hint": "",
+    "notes": "PDA diagnosis - not coded as antenatal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pda",
+    "value_hint": "",
+    "notes": "Abbreviation - verify context not catheter size measurement",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "ebstein",
+    "value_hint": "",
+    "notes": "Ebstein anomaly - tricuspid valve displacement",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "ebstein anomaly",
+    "value_hint": "",
+    "notes": "Tricuspid valve displaced - check RV involvement",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "ebstein's anomaly",
+    "value_hint": "",
+    "notes": "Alternative spelling",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "interrupted aortic arch",
+    "value_hint": "",
+    "notes": "IAA - distinct from coarctation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "iaa",
+    "value_hint": "",
+    "notes": "Interrupted aortic arch abbreviation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "vascular ring",
+    "value_hint": "",
+    "notes": "Non-bypass surgical procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "aneurysm of the atrial septum",
+    "value_hint": "050303",
+    "notes": "Verify code against dataset before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "aneurysmal atrial septum",
+    "value_hint": "050303",
+    "notes": "Same concept - verify code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "interatrial septum aneurysmatic",
+    "value_hint": "050303",
+    "notes": "Alternative phrasing - verify code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "aneurysmal atrial septum with fenestrated",
+    "value_hint": "",
+    "notes": "Still code as aneurysm of atrial septum per working notes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "common atrium",
+    "value_hint": "",
+    "notes": "Large common atrium - verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "large common atrium",
+    "value_hint": "",
+    "notes": "Virtual absence of atrial septum - verify code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "wolff-parkinson-white",
+    "value_hint": "110701",
+    "notes": "WPW - code with accessory pathway 110711",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "wpw",
+    "value_hint": "110701",
+    "notes": "Abbreviation - code with 110711",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "accessory pathway",
+    "value_hint": "110711",
+    "notes": "Code alongside WPW 110701",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "manifest accessory pathway",
+    "value_hint": "110711",
+    "notes": "Specific descriptor",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "concealed accessory pathway",
+    "value_hint": "110706",
+    "notes": "Retrograde conduction only",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "multiple accessory pathways",
+    "value_hint": "110726",
+    "notes": "More than one pathway",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "ventricular tachycardia",
+    "value_hint": "110506",
+    "notes": "VT - check sustained vs non-sustained",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "sustained vt",
+    "value_hint": "110506",
+    "notes": "Sustained ventricular tachycardia",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "non-sustained vt",
+    "value_hint": "110550",
+    "notes": "Non-sustained VT",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "focal ventricular tachycardia",
+    "value_hint": "110556",
+    "notes": "VT from single focus",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "macroreentrant ventricular tachycardia",
+    "value_hint": "110557",
+    "notes": "Common in post-repair ToF",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "congenital complete heart block",
+    "value_hint": "110616",
+    "notes": "Born with complete AV block",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "congenital complete atrioventricular block",
+    "value_hint": "110616",
+    "notes": "Born with complete AV block",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "acquired complete atrioventricular block",
+    "value_hint": "110610",
+    "notes": "Developed during life",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "complete atrioventricular block",
+    "value_hint": "",
+    "notes": "Check whether congenital acquired or procedure-related",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "complete av block",
+    "value_hint": "",
+    "notes": "Check whether congenital acquired or procedure-related",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "heart block",
+    "value_hint": "",
+    "notes": "Check degree - first second or complete",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "third degree heart block",
+    "value_hint": "",
+    "notes": "Complete AV block",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "atrial fibrillation",
+    "value_hint": "",
+    "notes": "AF - common arrhythmia in adult CHD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "af",
+    "value_hint": "",
+    "notes": "Abbreviation - verify context not other clinical use",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "atrial flutter",
+    "value_hint": "",
+    "notes": "AFL - organised atrial circuit",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "afl",
+    "value_hint": "",
+    "notes": "Abbreviation for atrial flutter",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "supraventricular tachycardia",
+    "value_hint": "",
+    "notes": "SVT - broad term",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "svt",
+    "value_hint": "",
+    "notes": "Abbreviation for SVT",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "dilated cardiomyopathy",
+    "value_hint": "",
+    "notes": "DCM - cardiac risk factor for PRAiS",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "hypertrophic cardiomyopathy",
+    "value_hint": "",
+    "notes": "HCM - cardiac risk factor",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "cardiomyopathy",
+    "value_hint": "",
+    "notes": "Check type - dilated hypertrophic restrictive",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary arterial hypertension",
+    "value_hint": "",
+    "notes": "PAH - may be primary or secondary",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "pulmonary hypertension",
+    "value_hint": "",
+    "notes": "Check cause and severity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "eisenmenger",
+    "value_hint": "",
+    "notes": "Advanced pulmonary vascular disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "eisenmenger syndrome",
+    "value_hint": "",
+    "notes": "Irreversible pulmonary vascular disease",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual vsd",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual asd",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual ps",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual pulmonary stenosis",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual coarctation",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "residual defect",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "recurrent",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "post-repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "post repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "following repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "failing fontan",
+    "value_hint": "159060",
+    "notes": "Failed Fontan circulation - code if further intervention needed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "failed fontan",
+    "value_hint": "159060",
+    "notes": "Failed Fontan circulation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "fontan associated liver disease",
+    "value_hint": "158452",
+    "notes": "Long term Fontan complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "postprocedural complete atrioventricular block",
+    "value_hint": "110633",
+    "notes": "Use as diagnosis if pacemaker implanted for this reason",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "lung anomaly",
+    "value_hint": "030209",
+    "notes": "Trilobe lung per working notes maps to this code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "trilobe lung",
+    "value_hint": "030209",
+    "notes": "Lung anomaly comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "intact ventricular septum",
+    "value_hint": "",
+    "notes": "No VSD present - only code if context requires it",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.01",
+    "field_name": "Diagnosis",
+    "search_term": "no ventricular septal defect",
+    "value_hint": "",
+    "notes": "Normal finding - do not code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "norwood",
+    "value_hint": "121000",
+    "notes": "Stage 1 HLHS palliation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "norwood procedure",
+    "value_hint": "121000",
+    "notes": "Stage 1 HLHS palliation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "glenn",
+    "value_hint": "123111",
+    "notes": "Stage 2 palliation - bidirectional cavopulmonary anastomosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "bidirectional glenn",
+    "value_hint": "123111",
+    "notes": "Stage 2 palliation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "bidirectional cavopulmonary",
+    "value_hint": "123111",
+    "notes": "Glenn procedure descriptor",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "fontan",
+    "value_hint": "123001",
+    "notes": "Completed single ventricle palliation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "fontan procedure",
+    "value_hint": "123001",
+    "notes": "Stage 3 palliation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "tcpc",
+    "value_hint": "",
+    "notes": "Total cavopulmonary connection - completed Fontan",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "total cavopulmonary connection",
+    "value_hint": "123001",
+    "notes": "Completed Fontan",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "arterial switch",
+    "value_hint": "",
+    "notes": "Prior TGA repair - identify date",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "jatene procedure",
+    "value_hint": "",
+    "notes": "Prior TGA repair",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "blalock",
+    "value_hint": "",
+    "notes": "Blalock-Taussig shunt - prior palliation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "blalock-taussig",
+    "value_hint": "",
+    "notes": "BT shunt prior palliation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "bts",
+    "value_hint": "",
+    "notes": "Blalock-Taussig shunt abbreviation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "modified blalock",
+    "value_hint": "",
+    "notes": "Modified BT shunt",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "pulmonary artery band",
+    "value_hint": "",
+    "notes": "Prior palliation procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "pa band",
+    "value_hint": "",
+    "notes": "Pulmonary artery banding abbreviation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "balloon atrial septostomy",
+    "value_hint": "",
+    "notes": "BAS - prior TGA palliation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "bas",
+    "value_hint": "",
+    "notes": "Balloon atrial septostomy abbreviation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "unifocalisation",
+    "value_hint": "122587",
+    "notes": "MAPCAs unifocalisation - check complete vs incomplete",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "unifocalization",
+    "value_hint": "122587",
+    "notes": "Alternative spelling",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "coarctation repair",
+    "value_hint": "",
+    "notes": "Prior coarctation repair",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "asd closure",
+    "value_hint": "",
+    "notes": "Prior ASD closure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "vsd closure",
+    "value_hint": "",
+    "notes": "Prior VSD closure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "previous repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure - identify what and when",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "prior repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "repaired in childhood",
+    "value_hint": "",
+    "notes": "Signals prior procedure - date may be unknown",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "surgical repair",
+    "value_hint": "",
+    "notes": "Signals prior procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "previous surgery",
+    "value_hint": "",
+    "notes": "Signals prior procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "corrected",
+    "value_hint": "",
+    "notes": "May signal prior repair - verify",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "previously operated",
+    "value_hint": "",
+    "notes": "Signals prior procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "pacemaker implant",
+    "value_hint": "",
+    "notes": "Prior pacemaker - check if permanent",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "previous pacemaker",
+    "value_hint": "",
+    "notes": "Prior pacemaker history",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "box change",
+    "value_hint": "",
+    "notes": "Prior generator replacement",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.02",
+    "field_name": "Previous Procedure",
+    "search_term": "icd implant",
+    "value_hint": "",
+    "notes": "Prior ICD - check field 2.02",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.03",
+    "field_name": "Weight",
+    "search_term": "weight",
+    "value_hint": "",
+    "notes": "Look for numeric value in kg following this term",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.03",
+    "field_name": "Weight",
+    "search_term": "weighs",
+    "value_hint": "",
+    "notes": "Look for numeric value following",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.03",
+    "field_name": "Weight",
+    "search_term": "kg",
+    "value_hint": "",
+    "notes": "Numeric value before kg - verify source is anaesthetic sheet priority",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.03",
+    "field_name": "Weight",
+    "search_term": "body weight",
+    "value_hint": "",
+    "notes": "Look for numeric value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.03b",
+    "field_name": "Height",
+    "search_term": "height",
+    "value_hint": "",
+    "notes": "Look for numeric value in cm following this term",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.03b",
+    "field_name": "Height",
+    "search_term": "cm",
+    "value_hint": "",
+    "notes": "Numeric value before cm - verify context not catheter or vessel size",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.03b",
+    "field_name": "Height",
+    "search_term": "body height",
+    "value_hint": "",
+    "notes": "Look for numeric value in cm",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "antenatal",
+    "value_hint": "",
+    "notes": "Check whether cardiac condition detected before birth",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "antenatal echocardiograph",
+    "value_hint": "",
+    "notes": "Strong signal for Yes - verify cardiac diagnosis confirmed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "antenatal echo",
+    "value_hint": "",
+    "notes": "Strong signal for Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "antenatal diagnosis",
+    "value_hint": "",
+    "notes": "Strong signal for Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "diagnosed before birth",
+    "value_hint": "",
+    "notes": "Code as Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "detected in utero",
+    "value_hint": "",
+    "notes": "Code as Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "prenatal diagnosis",
+    "value_hint": "",
+    "notes": "Code as Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "prenatal scan",
+    "value_hint": "",
+    "notes": "Check whether cardiac condition confirmed not just suspected",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "antenatal tachycardia",
+    "value_hint": "",
+    "notes": "Freeman-specific signal for Yes per working notes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "anomaly scan",
+    "value_hint": "",
+    "notes": "Check whether cardiac finding confirmed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "20 week scan",
+    "value_hint": "",
+    "notes": "Check whether cardiac finding confirmed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "fetal echo",
+    "value_hint": "",
+    "notes": "Strong signal for Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "fetal echocardiograph",
+    "value_hint": "",
+    "notes": "Strong signal for Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.04",
+    "field_name": "Antenatal Diagnosis",
+    "search_term": "in utero",
+    "value_hint": "",
+    "notes": "Check whether cardiac diagnosis confirmed before birth",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "seizure",
+    "value_hint": "",
+    "notes": "Check whether on medication to control - both required for Yes",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "epilepsy",
+    "value_hint": "",
+    "notes": "Likely Yes if on anticonvulsant medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "anticonvulsant",
+    "value_hint": "",
+    "notes": "Medication signal - verify documented seizure history also present",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "antiepileptic",
+    "value_hint": "",
+    "notes": "Medication signal - verify seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "levetiracetam",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "sodium valproate",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "phenytoin",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "carbamazepine",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "lamotrigine",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "topiramate",
+    "value_hint": "",
+    "notes": "Anticonvulsant - check seizure history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "febrile convulsion",
+    "value_hint": "",
+    "notes": "Code as No per NCHDA rules - febrile convulsions excluded",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.05",
+    "field_name": "Preprocedure Seizures",
+    "search_term": "febrile fit",
+    "value_hint": "",
+    "notes": "Febrile convulsion - code as No",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "trisomy 21",
+    "value_hint": "140102",
+    "notes": "Down syndrome",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "down syndrome",
+    "value_hint": "140102",
+    "notes": "Code comorbidity Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "down's syndrome",
+    "value_hint": "140102",
+    "notes": "Code comorbidity Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "downs syndrome",
+    "value_hint": "140102",
+    "notes": "Alternative spelling",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "trisomy 18",
+    "value_hint": "140103",
+    "notes": "Edwards syndrome",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "edwards syndrome",
+    "value_hint": "140103",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "trisomy 13",
+    "value_hint": "140104",
+    "notes": "Patau syndrome",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "patau syndrome",
+    "value_hint": "140104",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "turner syndrome",
+    "value_hint": "140105",
+    "notes": "45XO Turner syndrome",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "45xo",
+    "value_hint": "140105",
+    "notes": "Turner syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "noonan",
+    "value_hint": "140219",
+    "notes": "Noonan syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "noonan syndrome",
+    "value_hint": "140219",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "marfan",
+    "value_hint": "140217",
+    "notes": "Marfan syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "marfan syndrome",
+    "value_hint": "140217",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "22q11",
+    "value_hint": "140121",
+    "notes": "DiGeorge or CATCH22",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "digeorge",
+    "value_hint": "140206",
+    "notes": "DiGeorge sequence",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "digeorge sequence",
+    "value_hint": "140206",
+    "notes": "Full DiGeorge with immune dysfunction",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "catch 22",
+    "value_hint": "",
+    "notes": "22q11 microdeletion",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "williams syndrome",
+    "value_hint": "140230",
+    "notes": "Williams syndrome",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "alagille",
+    "value_hint": "140266",
+    "notes": "Alagille syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "alagille syndrome",
+    "value_hint": "140266",
+    "notes": "Arteriohepatic dysplasia",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "loeys-dietz",
+    "value_hint": "140485",
+    "notes": "Loeys-Dietz syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "ehlers-danlos",
+    "value_hint": "140262",
+    "notes": "Ehlers-Danlos syndrome",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "tuberous sclerosis",
+    "value_hint": "140228",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "duchenne",
+    "value_hint": "140234",
+    "notes": "Duchenne muscular dystrophy",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "muscular dystrophy",
+    "value_hint": "140258",
+    "notes": "Check specific type",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "friedreich",
+    "value_hint": "140210",
+    "notes": "Friedreich ataxia",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "pompe",
+    "value_hint": "140221",
+    "notes": "Pompe disease glycogen storage",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "von willebrand",
+    "value_hint": "140490",
+    "notes": "Von Willebrand disease",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "obesity",
+    "value_hint": "140359",
+    "notes": "BMI over 30 required for this code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "bmi",
+    "value_hint": "",
+    "notes": "Check if over 30 - triggers obesity comorbidity code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "obese",
+    "value_hint": "140359",
+    "notes": "Verify BMI over 30",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "premature",
+    "value_hint": "",
+    "notes": "Check gestation in weeks - determines which prematurity code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "premature birth",
+    "value_hint": "",
+    "notes": "Check gestation weeks",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "gestation",
+    "value_hint": "",
+    "notes": "Look for weeks value - under 32 or 32-35 determines code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "born at",
+    "value_hint": "",
+    "notes": "Look for weeks of gestation following",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "weeks gestation",
+    "value_hint": "",
+    "notes": "Identify exact weeks for correct prematurity code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "weeks pregnant",
+    "value_hint": "",
+    "notes": "Look for gestation value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "32 weeks",
+    "value_hint": "102205",
+    "notes": "Premature birth 32-35 weeks",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "33 weeks",
+    "value_hint": "102205",
+    "notes": "Premature birth 32-35 weeks",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "34 weeks",
+    "value_hint": "102205",
+    "notes": "Premature birth 32-35 weeks",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "35 weeks",
+    "value_hint": "102205",
+    "notes": "Premature birth 32-35 weeks",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "pulmonary hypertension",
+    "value_hint": "",
+    "notes": "Multiple possible codes - check severity and cause",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "diabetes",
+    "value_hint": "",
+    "notes": "Check type - diet oral or insulin",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "renal failure",
+    "value_hint": "",
+    "notes": "Check if requiring dialysis - different codes apply",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "developmental delay",
+    "value_hint": "140305",
+    "notes": "Psychomotor developmental delay",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "global delay",
+    "value_hint": "140305",
+    "notes": "Psychomotor developmental delay",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "failure to thrive",
+    "value_hint": "101239",
+    "notes": "Specific comorbidity code - child not gaining weight",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "not gaining weight",
+    "value_hint": "101239",
+    "notes": "Failure to thrive signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "poor weight gain",
+    "value_hint": "101239",
+    "notes": "Failure to thrive signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "losing weight",
+    "value_hint": "101239",
+    "notes": "Failure to thrive signal in infant context",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "not feeding",
+    "value_hint": "101239",
+    "notes": "Failure to thrive signal in infant context",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "poor feeding",
+    "value_hint": "101239",
+    "notes": "Failure to thrive signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "cystic fibrosis",
+    "value_hint": "140306",
+    "notes": "Comorbidity present",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "diaphragmatic hernia",
+    "value_hint": "140307",
+    "notes": "Congenital diaphragmatic hernia",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "cdh",
+    "value_hint": "140307",
+    "notes": "Congenital diaphragmatic hernia abbreviation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "tracheo-oesophageal fistula",
+    "value_hint": "140308",
+    "notes": "TOF abbreviation conflict - verify context",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "tof",
+    "value_hint": "",
+    "notes": "Context dependent - may mean TOF fistula or Tetralogy of Fallot",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "sickle cell",
+    "value_hint": "140321",
+    "notes": "Sickle cell disease",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "renal abnormality",
+    "value_hint": "140323",
+    "notes": "Renal structural abnormality",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "microcephaly",
+    "value_hint": "140333",
+    "notes": "Small head circumference",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "hypothyroidism",
+    "value_hint": "140352",
+    "notes": "Underactive thyroid",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "hyperthyroidism",
+    "value_hint": "140375",
+    "notes": "Overactive thyroid",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "autism",
+    "value_hint": "140464",
+    "notes": "Autistic spectrum disorder",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "autistic",
+    "value_hint": "140464",
+    "notes": "Autistic spectrum disorder",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "asd",
+    "value_hint": "",
+    "notes": "Context dependent - may mean ASD heart defect or autistic spectrum - verify",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "adhd",
+    "value_hint": "140465",
+    "notes": "Attention deficit hyperactivity disorder",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "attention deficit",
+    "value_hint": "140465",
+    "notes": "ADHD signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "reflux",
+    "value_hint": "140309",
+    "notes": "GORD - gastro-oesophageal reflux disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "gord",
+    "value_hint": "140309",
+    "notes": "Gastro-oesophageal reflux disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "gastro-oesophageal reflux",
+    "value_hint": "140309",
+    "notes": "GORD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "reflux medication",
+    "value_hint": "",
+    "notes": "Signal for GORD comorbidity - check drug chart",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "omeprazole",
+    "value_hint": "",
+    "notes": "Reflux medication - signal for GORD",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "ranitidine",
+    "value_hint": "",
+    "notes": "Reflux medication - signal for GORD",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "infant of diabetic mother",
+    "value_hint": "102203",
+    "notes": "Maternal gestational diabetes - verified code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "gestational diabetes",
+    "value_hint": "102203",
+    "notes": "Maternal diabetes - infant of diabetic mother code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "mother had diabetes",
+    "value_hint": "102203",
+    "notes": "Signal for infant of diabetic mother code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "intrauterine growth restriction",
+    "value_hint": "141034",
+    "notes": "IUGR comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "iugr",
+    "value_hint": "141034",
+    "notes": "Intrauterine growth restriction",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "down syndrome",
+    "value_hint": "140102",
+    "notes": "Trisomy 21",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "asthma",
+    "value_hint": "160310",
+    "notes": "Check whether requiring medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "respiratory failure",
+    "value_hint": "163001",
+    "notes": "Severity of illness indicator for PRAiS",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "lower respiratory tract infection",
+    "value_hint": "160302",
+    "notes": "Confirmed microbiological diagnosis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "lrti",
+    "value_hint": "160302",
+    "notes": "Lower respiratory tract infection",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "rsv",
+    "value_hint": "102037",
+    "notes": "Respiratory syncytial virus infection",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "respiratory syncytial virus",
+    "value_hint": "102037",
+    "notes": "Confirmed viral diagnosis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "brain abscess",
+    "value_hint": "140340",
+    "notes": "Confirmed microbiological diagnosis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "cerebrovascular accident",
+    "value_hint": "140342",
+    "notes": "CVA - stroke",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "stroke",
+    "value_hint": "140342",
+    "notes": "CVA comorbidity",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "tia",
+    "value_hint": "",
+    "notes": "Transient ischaemic attack - check neurological impairment code also",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "transient ischaemic attack",
+    "value_hint": "",
+    "notes": "TIA - check 102012 also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "slurred speech",
+    "value_hint": "",
+    "notes": "Neurological signal - check 102012 preprocedural neurological impairment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "arm weakness",
+    "value_hint": "",
+    "notes": "Neurological signal - check 102012",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "meningitis",
+    "value_hint": "140565",
+    "notes": "Confirmed microbiological diagnosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "encephalopathy",
+    "value_hint": "140372",
+    "notes": "Anoxic ischaemic encephalopathy",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "anoxic",
+    "value_hint": "140372",
+    "notes": "Anoxic ischaemic encephalopathy signal",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "multiple congenital malformations",
+    "value_hint": "140601",
+    "notes": "Multiple abnormalities",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "congenital diaphragmatic hernia",
+    "value_hint": "140307",
+    "notes": "CDH comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "kyphoscoliosis",
+    "value_hint": "140409",
+    "notes": "Spinal curvature comorbidity",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "scoliosis",
+    "value_hint": "140415",
+    "notes": "Spinal curvature",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "covid",
+    "value_hint": "140450",
+    "notes": "COVID-19 comorbidity",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.06b",
+    "field_name": "Comorbidity Present",
+    "search_term": "covid-19",
+    "value_hint": "140450",
+    "notes": "COVID-19 virus identified",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "milrinone",
+    "value_hint": "102050",
+    "notes": "Positive inotrope - code preprocedural inotropic support",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "dobutamine",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "dopamine",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "epinephrine",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "adrenaline",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "adrenalin",
+    "value_hint": "102050",
+    "notes": "Alternative spelling - positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "norepinephrine",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "noradrenaline",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "levosimendan",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "enoximone",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "amrinone",
+    "value_hint": "102050",
+    "notes": "Positive inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "digoxin",
+    "value_hint": "102050",
+    "notes": "Positive inotrope - verify context not negative inotrope use",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "inotropic support",
+    "value_hint": "102050",
+    "notes": "Direct signal for preprocedural inotropic support code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "inotrope",
+    "value_hint": "102050",
+    "notes": "Check which drug - confirm positive not negative inotrope",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "ventilated",
+    "value_hint": "102014",
+    "notes": "Preprocedural mechanical ventilatory support",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "mechanical ventilation",
+    "value_hint": "102014",
+    "notes": "Preprocedural ventilatory support",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "intubated",
+    "value_hint": "102014",
+    "notes": "Check whether pre-procedural ventilation",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "invasive ventilation",
+    "value_hint": "102014",
+    "notes": "Preprocedural mechanical support",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "ecmo",
+    "value_hint": "102015",
+    "notes": "Preprocedural mechanical circulatory support",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "extracorporeal membrane oxygenation",
+    "value_hint": "102015",
+    "notes": "Preprocedural mechanical circulatory support",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "ecls",
+    "value_hint": "102015",
+    "notes": "Extracorporeal life support - preprocedural",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "septicaemia",
+    "value_hint": "102009",
+    "notes": "Preprocedural septicaemia code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "septicemia",
+    "value_hint": "102009",
+    "notes": "Alternative spelling",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "sepsis",
+    "value_hint": "102009",
+    "notes": "Check whether confirmed preprocedural septicaemia",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "bacteraemia",
+    "value_hint": "",
+    "notes": "Blood stream infection - check for septicaemia code",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "acidosis",
+    "value_hint": "102005",
+    "notes": "Preprocedural acidosis - check pH and lactate values",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "metabolic acidosis",
+    "value_hint": "102005",
+    "notes": "Preprocedural acidosis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "ph less than",
+    "value_hint": "",
+    "notes": "Acidosis signal - check value against threshold",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "lactate",
+    "value_hint": "",
+    "notes": "Acidosis signal - check value",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "shock",
+    "value_hint": "102002",
+    "notes": "Preprocedural shock - check resolved or persistent",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "haemodynamic instability",
+    "value_hint": "",
+    "notes": "May signal shock - verify",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "cardiovascular collapse",
+    "value_hint": "",
+    "notes": "Shock signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "cpr",
+    "value_hint": "102033",
+    "notes": "Preprocedural CPR within 48 hours",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "resuscitation",
+    "value_hint": "102033",
+    "notes": "Check within 48 hours of procedure",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "cardiac arrest",
+    "value_hint": "102033",
+    "notes": "Preprocedural cardiac arrest within 48 hours",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "metformin",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "gliclazide",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "glipizide",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "sitagliptin",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "empagliflozin",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication - SGLT2 inhibitor",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "dapagliflozin",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication - SGLT2 inhibitor",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "canagliflozin",
+    "value_hint": "140495",
+    "notes": "Oral diabetes medication - SGLT2 inhibitor",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "liraglutide",
+    "value_hint": "140495",
+    "notes": "GLP agonist - oral diabetes medication group",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "semaglutide",
+    "value_hint": "140495",
+    "notes": "GLP agonist - oral diabetes medication group",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "insulin",
+    "value_hint": "140494",
+    "notes": "Insulin-dependent diabetes - verify not just sliding scale",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "insulin dependent",
+    "value_hint": "140494",
+    "notes": "Diabetes requiring insulin",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "endocarditis",
+    "value_hint": "100665",
+    "notes": "Preprocedural endocarditis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "infective endocarditis",
+    "value_hint": "100665",
+    "notes": "Preprocedural endocarditis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "renal failure requiring dialysis",
+    "value_hint": "102008",
+    "notes": "Specific code for dialysis-dependent renal failure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "dialysis",
+    "value_hint": "102008",
+    "notes": "Check whether preprocedural",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "haemofiltration",
+    "value_hint": "102008",
+    "notes": "Renal replacement therapy signal",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "peritoneal dialysis",
+    "value_hint": "102008",
+    "notes": "Renal replacement therapy",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "necrotising enterocolitis",
+    "value_hint": "101505",
+    "notes": "NEC - check medical or surgical treatment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "nec",
+    "value_hint": "",
+    "notes": "Necrotising enterocolitis abbreviation - verify context",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "nec treated medically",
+    "value_hint": "102038",
+    "notes": "Medical NEC treatment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "nec treated surgically",
+    "value_hint": "102039",
+    "notes": "Surgical NEC treatment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "neurological impairment",
+    "value_hint": "102012",
+    "notes": "Preprocedural neurological impairment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "preprocedural neurological",
+    "value_hint": "102012",
+    "notes": "Neurological impairment code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "cerebral abnormality",
+    "value_hint": "102013",
+    "notes": "Preprocedural cerebral abnormality on imaging",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "tracheostomy",
+    "value_hint": "102017",
+    "notes": "Preprocedural tracheostomy in situ",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "tracheostomy in situ",
+    "value_hint": "102017",
+    "notes": "Preprocedural tracheostomy",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "gastrostomy",
+    "value_hint": "102049",
+    "notes": "Preprocedural gastrostomy present",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "peg",
+    "value_hint": "",
+    "notes": "Percutaneous endoscopic gastrostomy signal",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "myocardial dysfunction",
+    "value_hint": "102034",
+    "notes": "Preprocedural myocardial dysfunction",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "hepatic dysfunction",
+    "value_hint": "102036",
+    "notes": "Preprocedural hepatic dysfunction",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "liver dysfunction",
+    "value_hint": "102036",
+    "notes": "Hepatic dysfunction signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "coagulation disorder",
+    "value_hint": "102006",
+    "notes": "Preprocedural coagulation disorder",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "coagulopathy",
+    "value_hint": "102006",
+    "notes": "Coagulation disorder signal",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "weight less than 2.5",
+    "value_hint": "102207",
+    "notes": "Baby under 2.5kg at operation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "under 2.5kg",
+    "value_hint": "102207",
+    "notes": "Weight less than 2.5kg comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "less than 2.5kg",
+    "value_hint": "102207",
+    "notes": "Weight less than 2.5kg comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "ramipril",
+    "value_hint": "101400",
+    "notes": "ACE inhibitor - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "lisinopril",
+    "value_hint": "101400",
+    "notes": "ACE inhibitor - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "perindopril",
+    "value_hint": "101400",
+    "notes": "ACE inhibitor - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "enalapril",
+    "value_hint": "101400",
+    "notes": "ACE inhibitor - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "captopril",
+    "value_hint": "101400",
+    "notes": "ACE inhibitor - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "losartan",
+    "value_hint": "101400",
+    "notes": "ARB - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "candesartan",
+    "value_hint": "101400",
+    "notes": "ARB - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "irbesartan",
+    "value_hint": "101400",
+    "notes": "ARB - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "valsartan",
+    "value_hint": "101400",
+    "notes": "ARB - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "systemic hypertension",
+    "value_hint": "101400",
+    "notes": "Secondary systemic hypertension comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "hypertension",
+    "value_hint": "",
+    "notes": "Check drug chart for antihypertensives - signal for systemic hypertension",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "high blood pressure",
+    "value_hint": "101400",
+    "notes": "Systemic hypertension signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "no preprocedural risk factors",
+    "value_hint": "102000",
+    "notes": "Enter in field 2.07 when 2.06b is No",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "brain natriuretic peptide",
+    "value_hint": "130435",
+    "notes": "Raised BNP comorbidity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "bnp",
+    "value_hint": "",
+    "notes": "Raised BNP signal - check value",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.07",
+    "field_name": "Comorbid Conditions",
+    "search_term": "raised bnp",
+    "value_hint": "130435",
+    "notes": "Raised serum brain natriuretic peptide",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "preserved lv function",
+    "value_hint": "1. Good",
+    "notes": "Field 2.08 - systemic ventricle Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "normal lv",
+    "value_hint": "1. Good",
+    "notes": "Field 2.08 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "good lv function",
+    "value_hint": "1. Good",
+    "notes": "Field 2.08 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "lv function is good",
+    "value_hint": "1. Good",
+    "notes": "Field 2.08 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "adequate lv",
+    "value_hint": "1. Good",
+    "notes": "Field 2.08 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "apex forming",
+    "value_hint": "1. Good",
+    "notes": "Per working notes - adequate size LV apex forming with preserved function = Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "visually good bi-ventricular",
+    "value_hint": "1. Good",
+    "notes": "Applies to both 2.08 and 2.09",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "good biventricular",
+    "value_hint": "1. Good",
+    "notes": "Applies to both 2.08 and 2.09",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "biventricular function good",
+    "value_hint": "1. Good",
+    "notes": "Applies to both 2.08 and 2.09",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "lvef",
+    "value_hint": "",
+    "notes": "Look for percentage value following - calculate grade from value",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "left ventricular ejection fraction",
+    "value_hint": "",
+    "notes": "Look for percentage value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "lv ejection fraction",
+    "value_hint": "",
+    "notes": "Look for percentage value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "ejection fraction",
+    "value_hint": "",
+    "notes": "Look for percentage value and which ventricle stated",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "ef ",
+    "value_hint": "",
+    "notes": "Look for percentage value - context determines which ventricle",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "fractional shortening",
+    "value_hint": "",
+    "notes": "FS value - above 28% is Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "fs ",
+    "value_hint": "",
+    "notes": "Look for percentage value following",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "mildly impaired lv",
+    "value_hint": "",
+    "notes": "May still be Good - mild alone does not meet Moderate threshold",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "mild impairment of lv",
+    "value_hint": "",
+    "notes": "Verify whether Good or borderline Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "mild to moderate impaired",
+    "value_hint": "2. Moderate",
+    "notes": "Field 2.08 - check bilateral or LV specific",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "moderately impaired lv",
+    "value_hint": "2. Moderate",
+    "notes": "Field 2.08 - Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "moderate lv impairment",
+    "value_hint": "2. Moderate",
+    "notes": "Field 2.08 - Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "lv impairment",
+    "value_hint": "2. Moderate",
+    "notes": "Check severity - may be Moderate or Poor",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "lv dysfunction",
+    "value_hint": "",
+    "notes": "Check severity - only code 070610 if EF under 30%",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "reduced lv function",
+    "value_hint": "",
+    "notes": "Check severity from echo values",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "severely impaired lv",
+    "value_hint": "3. Poor",
+    "notes": "Field 2.08 - Poor - check 070610 comorbidity also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "poor lv function",
+    "value_hint": "3. Poor",
+    "notes": "Field 2.08 - Poor - check 070610 comorbidity also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.08",
+    "field_name": "Systemic Ventricular Function",
+    "search_term": "good flow",
+    "value_hint": "",
+    "notes": "Per working notes - may indicate good function - verify with echo value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "preserved rv function",
+    "value_hint": "1. Good",
+    "notes": "Field 2.09 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "normal rv",
+    "value_hint": "1. Good",
+    "notes": "Field 2.09 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "good rv function",
+    "value_hint": "1. Good",
+    "notes": "Field 2.09 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "rv function is good",
+    "value_hint": "1. Good",
+    "notes": "Field 2.09 - Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "rvef",
+    "value_hint": "",
+    "notes": "Look for percentage value following",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "right ventricular ejection fraction",
+    "value_hint": "",
+    "notes": "Look for percentage value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "rv ejection fraction",
+    "value_hint": "",
+    "notes": "Look for percentage value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "fractional area change",
+    "value_hint": "",
+    "notes": "FAC value - above 35% is Good",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "fac ",
+    "value_hint": "",
+    "notes": "Look for percentage value following",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "moderate rv",
+    "value_hint": "2. Moderate",
+    "notes": "Field 2.09 - Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "moderately impaired rv",
+    "value_hint": "2. Moderate",
+    "notes": "Field 2.09 - Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "rv impairment",
+    "value_hint": "",
+    "notes": "Check severity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "mildly impaired rv",
+    "value_hint": "",
+    "notes": "Per working notes - hypertrophied RV with mildly impaired = Moderate provisionally",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "hypertrophied right ventricle",
+    "value_hint": "",
+    "notes": "Hypertrophy noted - check EF separately for grading",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "subjectively hypertrophied rv",
+    "value_hint": "2. Moderate",
+    "notes": "Per working notes - provisional Moderate",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "rv dysfunction",
+    "value_hint": "",
+    "notes": "Check severity - only code 070111 if EF under 30%",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "reduced rv function",
+    "value_hint": "",
+    "notes": "Check severity from echo values",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "severely impaired rv",
+    "value_hint": "3. Poor",
+    "notes": "Field 2.09 - Poor - check 070111 comorbidity also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "poor rv function",
+    "value_hint": "3. Poor",
+    "notes": "Field 2.09 - Poor - check 070111 comorbidity also",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "fontan",
+    "value_hint": "",
+    "notes": "Post-Fontan = Not Applicable for field 2.09",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "tcpc",
+    "value_hint": "",
+    "notes": "Total cavopulmonary connection - post Fontan = Not Applicable",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "single ventricle",
+    "value_hint": "",
+    "notes": "Single ventricle anatomy - field 2.09 likely Not Applicable",
+    "match_type": "phrase"
+  },
+  {
+    "field": "2.09",
+    "field_name": "Subpulmonary Ventricular Function",
+    "search_term": "univentricular",
+    "value_hint": "",
+    "notes": "Single ventricle - field 2.09 likely Not Applicable",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "elective",
+    "value_hint": "1. Elective",
+    "notes": "Planned procedure from waiting list",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "planned",
+    "value_hint": "1. Elective",
+    "notes": "Check context - planned = elective",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "routine",
+    "value_hint": "1. Elective",
+    "notes": "Routine = elective",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "waiting list",
+    "value_hint": "1. Elective",
+    "notes": "Elective signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "urgent",
+    "value_hint": "2. Urgent",
+    "notes": "Cannot go home without procedure",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "semi-urgent",
+    "value_hint": "2. Urgent",
+    "notes": "Urgent signal",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "emergency",
+    "value_hint": "3. Emergency",
+    "notes": "Cardiovascular compromise within 24 hours",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "salvage",
+    "value_hint": "4. Salvage",
+    "notes": "Imminent death or CPR en route to theatre",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "cpr",
+    "value_hint": "",
+    "notes": "Check whether en route to theatre - may indicate Salvage",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "cardiovascular compromise",
+    "value_hint": "",
+    "notes": "Signal for Emergency urgency",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "haemodynamic compromise",
+    "value_hint": "",
+    "notes": "Signal for Emergency urgency",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01b",
+    "field_name": "Procedure Urgency",
+    "search_term": "haemodynamic instability",
+    "value_hint": "",
+    "notes": "Signal for Emergency urgency",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "unplanned",
+    "value_hint": "",
+    "notes": "Check whether within 30 days of primary procedure",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "unplanned reoperation",
+    "value_hint": "",
+    "notes": "Direct signal for field 3.01c Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "unplanned reintervention",
+    "value_hint": "",
+    "notes": "Direct signal for field 3.01c Yes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "return to theatre",
+    "value_hint": "",
+    "notes": "Check whether planned or unplanned and within 30 days",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "returned to theatre",
+    "value_hint": "",
+    "notes": "Check timing and whether planned",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.01c",
+    "field_name": "Unplanned Reoperation",
+    "search_term": "unexpected return",
+    "value_hint": "",
+    "notes": "Unplanned signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "ablation",
+    "value_hint": "10. EP catheter",
+    "notes": "EP catheter procedure",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "radiofrequency ablation",
+    "value_hint": "10. EP catheter",
+    "notes": "EP catheter - thermal destruction of pathway",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "ep study",
+    "value_hint": "10. EP catheter",
+    "notes": "Electrophysiology catheter",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "electrophysiology study",
+    "value_hint": "10. EP catheter",
+    "notes": "EP catheter procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "pacemaker insertion",
+    "value_hint": "10. EP catheter",
+    "notes": "Isolated EP procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "pacemaker implant",
+    "value_hint": "10. EP catheter",
+    "notes": "Isolated EP procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "box change",
+    "value_hint": "10. EP catheter",
+    "notes": "Generator replacement - no sternotomy",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "generator change",
+    "value_hint": "10. EP catheter",
+    "notes": "Box change - EP catheter",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "icd implant",
+    "value_hint": "10. EP catheter",
+    "notes": "Implantable cardioverter defibrillator",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "defibrillator implant",
+    "value_hint": "10. EP catheter",
+    "notes": "ICD implant",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "lead repositioning",
+    "value_hint": "10. EP catheter",
+    "notes": "Pacemaker lead procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "lead extraction",
+    "value_hint": "10. EP catheter",
+    "notes": "Pacemaker lead procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "lead revision",
+    "value_hint": "10. EP catheter",
+    "notes": "Pacemaker lead procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "epicardial pacemaker",
+    "value_hint": "11. EP surgery",
+    "notes": "Chest opened - epicardial leads",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "epicardial leads",
+    "value_hint": "11. EP surgery",
+    "notes": "Surgical access required",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "asd closure",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "vsd closure",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "device closure",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "balloon dilatation",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "valvuloplasty",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "stent implant",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "stenting",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "coil embolisation",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "pda closure",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "pda stenting",
+    "value_hint": "3. Catheter intervention",
+    "notes": "Catheter intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "cardiopulmonary bypass",
+    "value_hint": "1. Bypass",
+    "notes": "Bypass procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "on bypass",
+    "value_hint": "1. Bypass",
+    "notes": "Bypass procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "cross clamp",
+    "value_hint": "1. Bypass",
+    "notes": "Strongly suggests bypass",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "aortic cross clamp",
+    "value_hint": "1. Bypass",
+    "notes": "Bypass procedure signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "toe electrophysiology",
+    "value_hint": "5. Diagnostic catheter",
+    "notes": "TOE EP = diagnostic catheter per Freeman working notes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "transoesophageal electrophysiology",
+    "value_hint": "5. Diagnostic catheter",
+    "notes": "Diagnostic catheter",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "diagnostic catheter",
+    "value_hint": "5. Diagnostic catheter",
+    "notes": "No intervention carried out",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "pda ligation",
+    "value_hint": "2. Non-bypass",
+    "notes": "Non-bypass cardiac surgery",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "vascular ring repair",
+    "value_hint": "2. Non-bypass",
+    "notes": "Non-bypass cardiac surgery",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "aortopexy",
+    "value_hint": "2. Non-bypass",
+    "notes": "Non-bypass cardiac surgery",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "loop recorder",
+    "value_hint": "8. Other",
+    "notes": "Specifically type 8 - excluded from EP types",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.07",
+    "field_name": "Type of Procedure",
+    "search_term": "reveal device",
+    "value_hint": "8. Other",
+    "notes": "Loop recorder - type 8",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.08",
+    "field_name": "Sternotomy Sequence",
+    "search_term": "first sternotomy",
+    "value_hint": "1. First sternotomy",
+    "notes": "First chest opening for this patient",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.08",
+    "field_name": "Sternotomy Sequence",
+    "search_term": "redo sternotomy",
+    "value_hint": "",
+    "notes": "Check number - second third etc",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.08",
+    "field_name": "Sternotomy Sequence",
+    "search_term": "previous sternotomy",
+    "value_hint": "",
+    "notes": "Check cumulative count including other centres",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.08",
+    "field_name": "Sternotomy Sequence",
+    "search_term": "not a sternotomy",
+    "value_hint": "0. Not a sternotomy",
+    "notes": "Catheter or non-sternotomy approach",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "norwood",
+    "value_hint": "121000",
+    "notes": "Verify against dataset before use",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "glenn",
+    "value_hint": "123111",
+    "notes": "Bidirectional cavopulmonary anastomosis",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "fontan",
+    "value_hint": "123001",
+    "notes": "Fontan type procedure",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "arterial switch",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "tetralogy repair",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "vsd repair",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "asd repair",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "asd closure",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "coarctation repair",
+    "value_hint": "",
+    "notes": "Verify EPCC code before use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "unifocalisation",
+    "value_hint": "122587",
+    "notes": "Check complete vs incomplete",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "unifocalisation complete",
+    "value_hint": "122587",
+    "notes": "Complete unifocalisation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "unifocalisation incomplete",
+    "value_hint": "122588",
+    "notes": "Incomplete unifocalisation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "hybrid strategy",
+    "value_hint": "122021",
+    "notes": "HLHS hybrid strategy - specific hybrid codes essential",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "hybrid approach",
+    "value_hint": "122020",
+    "notes": "HLHS hybrid approach stage 1",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "failed attempt to deploy",
+    "value_hint": "",
+    "notes": "Failed catheter intervention - check procedure type code",
+    "match_type": "phrase"
+  },
+  {
+    "field": "3.09",
+    "field_name": "Operation Performed",
+    "search_term": "anatomy unsuitable",
+    "value_hint": "130536",
+    "notes": "Diagnostic catheter with intention to treat - anatomy unsuitable",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "extubated in theatre",
+    "value_hint": "",
+    "notes": "Day 0 - do not count as postoperative intubation day",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "extubated on table",
+    "value_hint": "",
+    "notes": "Day 0 - do not count",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "transferred and extubated",
+    "value_hint": "",
+    "notes": "Unknown - extubated at another unit",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "intubated for",
+    "value_hint": "",
+    "notes": "Look for number of days following",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "ventilated for",
+    "value_hint": "",
+    "notes": "Look for number of days following",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.07",
+    "field_name": "Postop Intubation",
+    "search_term": "days intubated",
+    "value_hint": "",
+    "notes": "Look for numeric value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "no complications",
+    "value_hint": "159003",
+    "notes": "No postprocedural complications - precludes all other codes",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "no postprocedural complications",
+    "value_hint": "159003",
+    "notes": "Direct signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "complete atrioventricular block",
+    "value_hint": "110633",
+    "notes": "Pacemaker required - code 110633",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "complete av block",
+    "value_hint": "110633",
+    "notes": "Pacemaker required",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "permanent pacemaker",
+    "value_hint": "110633",
+    "notes": "Check if procedure-related complete AV block",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "pacemaker required",
+    "value_hint": "110633",
+    "notes": "Signal for complete AV block complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "cardiac arrest",
+    "value_hint": "150002",
+    "notes": "Cardiac arrest following procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "arrest following",
+    "value_hint": "150002",
+    "notes": "Cardiac arrest complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "post-procedure arrest",
+    "value_hint": "150002",
+    "notes": "Cardiac arrest following procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "unplanned reoperation",
+    "value_hint": "124307",
+    "notes": "Within 30 days",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "unplanned reintervention",
+    "value_hint": "124307",
+    "notes": "Within 30 days",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "return to theatre unplanned",
+    "value_hint": "124307",
+    "notes": "Unplanned reoperation signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "acute kidney injury",
+    "value_hint": "158213",
+    "notes": "Check whether requiring dialysis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "aki requiring dialysis",
+    "value_hint": "158213",
+    "notes": "Specific code for AKI with dialysis",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "renal replacement",
+    "value_hint": "158213",
+    "notes": "AKI requiring dialysis complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "new neurological impairment",
+    "value_hint": "158257",
+    "notes": "New at discharge",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "neurological deficit",
+    "value_hint": "",
+    "notes": "Check whether new at discharge - code 158257",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "stroke",
+    "value_hint": "158257",
+    "notes": "New neurological impairment - check timing",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "acute neurological event",
+    "value_hint": "158399",
+    "notes": "Within 30 days of procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "pleural effusion",
+    "value_hint": "",
+    "notes": "Check duration - over 10 days = 158065",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "pleural drainage",
+    "value_hint": "",
+    "notes": "Check duration - over 10 days = 158065",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "chylothorax",
+    "value_hint": "",
+    "notes": "Check duration - over 10 days = 158065",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "prolonged pleural",
+    "value_hint": "158065",
+    "notes": "Over 10 days drainage",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "tracheostomy",
+    "value_hint": "158086",
+    "notes": "Postprocedural requirement for tracheostomy",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "phrenic nerve",
+    "value_hint": "158190",
+    "notes": "Phrenic nerve injury requiring diaphragm plication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "diaphragm plication",
+    "value_hint": "158190",
+    "notes": "Phrenic nerve injury complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "wound infection",
+    "value_hint": "156741",
+    "notes": "Check whether requiring surgical intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "surgical site infection",
+    "value_hint": "156741",
+    "notes": "Check whether requiring surgical intervention",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "mediastinitis",
+    "value_hint": "156741",
+    "notes": "Deep wound infection requiring surgical intervention",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "bail out surgery",
+    "value_hint": "159095",
+    "notes": "Emergency surgical procedure following catheter complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "bail out",
+    "value_hint": "159095",
+    "notes": "Check context - catheter or surgical bail out",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "mechanical circulatory support",
+    "value_hint": "150009",
+    "notes": "Requirement for mechanical circulatory support",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "recurrent laryngeal nerve",
+    "value_hint": "158093",
+    "notes": "Intraprocedural recurrent laryngeal nerve injury",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "vocal cord palsy",
+    "value_hint": "",
+    "notes": "Recurrent laryngeal nerve injury signal",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.08",
+    "field_name": "Postop Complications",
+    "search_term": "necrotising enterocolitis",
+    "value_hint": "158375",
+    "notes": "Postprocedural NEC requiring treatment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.09",
+    "field_name": "Attribution of Death",
+    "search_term": "intraoperative death",
+    "value_hint": "123331",
+    "notes": "Death during operation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.09",
+    "field_name": "Attribution of Death",
+    "search_term": "death unrelated",
+    "value_hint": "123334",
+    "notes": "Death unrelated to cardiac procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.09",
+    "field_name": "Attribution of Death",
+    "search_term": "brain death",
+    "value_hint": "158264",
+    "notes": "Postprocedural brain death",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.09",
+    "field_name": "Attribution of Death",
+    "search_term": "died in hospital",
+    "value_hint": "",
+    "notes": "Check field 4.03 = D and complete 4.09",
+    "match_type": "phrase"
+  },
+  {
+    "field": "4.09",
+    "field_name": "Attribution of Death",
+    "search_term": "death attributable",
+    "value_hint": "159086",
+    "notes": "Death attributable to complications following procedure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "amplatzer",
+    "value_hint": "",
+    "notes": "ASD or VSD closure device",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "occluder",
+    "value_hint": "",
+    "notes": "Closure device - check manufacturer and model",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "medtronic",
+    "value_hint": "",
+    "notes": "Common pacemaker manufacturer",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "abbott",
+    "value_hint": "",
+    "notes": "Device manufacturer",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "boston scientific",
+    "value_hint": "",
+    "notes": "Device manufacturer",
+    "match_type": "phrase"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "st jude",
+    "value_hint": "",
+    "notes": "Device manufacturer",
+    "match_type": "phrase"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "biotronik",
+    "value_hint": "",
+    "notes": "Pacemaker manufacturer",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "cook",
+    "value_hint": "",
+    "notes": "Coil or device manufacturer",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "gore",
+    "value_hint": "",
+    "notes": "Patch or device manufacturer - note patches not recorded",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.01",
+    "field_name": "Device Manufacturer",
+    "search_term": "sorin",
+    "value_hint": "",
+    "notes": "Device manufacturer",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.02",
+    "field_name": "Device Model",
+    "search_term": "advisa",
+    "value_hint": "",
+    "notes": "Medtronic pacemaker model - check serial number",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.02",
+    "field_name": "Device Model",
+    "search_term": "micra",
+    "value_hint": "",
+    "notes": "Medtronic leadless pacemaker",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.02",
+    "field_name": "Device Model",
+    "search_term": "azure",
+    "value_hint": "",
+    "notes": "Medtronic pacemaker model",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.02",
+    "field_name": "Device Model",
+    "search_term": "crt-d",
+    "value_hint": "",
+    "notes": "Cardiac resynchronisation therapy defibrillator model type",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.02",
+    "field_name": "Device Model",
+    "search_term": "crt-p",
+    "value_hint": "",
+    "notes": "Cardiac resynchronisation therapy pacemaker model type",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "5.03",
+    "field_name": "Device Serial Number",
+    "search_term": "serial number",
+    "value_hint": "",
+    "notes": "Look for alphanumeric value following",
+    "match_type": "phrase"
+  },
+  {
+    "field": "5.03",
+    "field_name": "Device Serial Number",
+    "search_term": "serial no",
+    "value_hint": "",
+    "notes": "Look for alphanumeric value following",
+    "match_type": "phrase"
+  },
+  {
+    "field": "5.04",
+    "field_name": "Device Size",
+    "search_term": "mm",
+    "value_hint": "",
+    "notes": "Look for numeric value - verify context is device size not catheter or vessel",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "nyha",
+    "value_hint": "",
+    "notes": "Look for class number following",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "nyha class",
+    "value_hint": "",
+    "notes": "Look for number following - 1 2 3 or 4",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "new york heart association",
+    "value_hint": "",
+    "notes": "Look for class number",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "no limitation",
+    "value_hint": "1. No limitation",
+    "notes": "NYHA class 1",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "asymptomatic",
+    "value_hint": "1. No limitation",
+    "notes": "NYHA class 1",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "breathless on stairs",
+    "value_hint": "2. Slight limitation",
+    "notes": "NYHA class 2",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "breathless climbing",
+    "value_hint": "2. Slight limitation",
+    "notes": "NYHA class 2",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "exertional dyspnoea",
+    "value_hint": "2. Slight limitation",
+    "notes": "NYHA class 2 - verify severity",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "breathless on minimal exertion",
+    "value_hint": "3. Marked limitation",
+    "notes": "NYHA class 3",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "breathless getting dressed",
+    "value_hint": "3. Marked limitation",
+    "notes": "NYHA class 3",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "breathless at rest",
+    "value_hint": "4. Symptoms at rest",
+    "notes": "NYHA class 4",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.01",
+    "field_name": "NYHA Status",
+    "search_term": "dyspnoea at rest",
+    "value_hint": "4. Symptoms at rest",
+    "notes": "NYHA class 4",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "current smoker",
+    "value_hint": "2. Current smoker",
+    "notes": "Smokes regularly or in last month",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "ex smoker",
+    "value_hint": "1. Ex smoker",
+    "notes": "Not smoked in last month",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "ex-smoker",
+    "value_hint": "1. Ex smoker",
+    "notes": "Not smoked in last month",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "never smoked",
+    "value_hint": "0. Never smoked",
+    "notes": "Never smoked or vaped",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "non-smoker",
+    "value_hint": "0. Never smoked",
+    "notes": "Verify never vs ex",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "non smoker",
+    "value_hint": "0. Never smoked",
+    "notes": "Verify never vs ex",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "vaping",
+    "value_hint": "3. Vaping",
+    "notes": "Vapes at least once a day or in last month",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "e-cigarette",
+    "value_hint": "3. Vaping",
+    "notes": "Check frequency",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.02",
+    "field_name": "Smoking Status",
+    "search_term": "cigarettes per day",
+    "value_hint": "",
+    "notes": "Numeric value confirms current smoker",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "not diabetic",
+    "value_hint": "0. Not diabetic",
+    "notes": "Field 6.03 adults only",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "type 2 diabetes",
+    "value_hint": "",
+    "notes": "Likely oral or insulin - check treatment",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "type 1 diabetes",
+    "value_hint": "",
+    "notes": "Likely insulin-dependent",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "t2dm",
+    "value_hint": "",
+    "notes": "Type 2 diabetes - check treatment",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "insulin dependent",
+    "value_hint": "3. Insulin",
+    "notes": "Field 6.03 and comorbidity 140494",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.03",
+    "field_name": "Diabetes",
+    "search_term": "diet controlled",
+    "value_hint": "1. Diet",
+    "notes": "Field 6.03 and comorbidity 140496",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "asthma",
+    "value_hint": "1. COAD/asthma/other",
+    "notes": "Check whether requiring medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "coad",
+    "value_hint": "1. COAD/asthma/other",
+    "notes": "Chronic obstructive airways disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "copd",
+    "value_hint": "1. COAD/asthma/other",
+    "notes": "Chronic obstructive pulmonary disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "emphysema",
+    "value_hint": "1. COAD/asthma/other",
+    "notes": "Pulmonary disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "inhaler",
+    "value_hint": "",
+    "notes": "Signal for pulmonary disease requiring medication",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "salbutamol",
+    "value_hint": "",
+    "notes": "Bronchodilator - signal for pulmonary disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "seretide",
+    "value_hint": "",
+    "notes": "Inhaler - signal for pulmonary disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "fostair",
+    "value_hint": "",
+    "notes": "Inhaler - signal for pulmonary disease",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.04",
+    "field_name": "Pulmonary Disease",
+    "search_term": "no pulmonary disease",
+    "value_hint": "0. No pulmonary disease",
+    "notes": "Explicitly stated",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "ischaemic heart disease",
+    "value_hint": "",
+    "notes": "Check history",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "ihd",
+    "value_hint": "",
+    "notes": "Abbreviation - verify history",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "myocardial infarction",
+    "value_hint": "",
+    "notes": "Previous MI = history of IHD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "heart attack",
+    "value_hint": "",
+    "notes": "Previous MI = history of IHD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "pci",
+    "value_hint": "",
+    "notes": "Previous PCI = history of IHD",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "cabg",
+    "value_hint": "",
+    "notes": "Previous CABG = history of IHD",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "coronary angiogram",
+    "value_hint": "",
+    "notes": "Abnormal angiogram = history of IHD",
+    "match_type": "phrase"
+  },
+  {
+    "field": "6.06",
+    "field_name": "Ischaemic Heart Disease",
+    "search_term": "no history of ischaemic",
+    "value_hint": "0. No history",
+    "notes": "Explicitly stated",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.01",
+    "field_name": "Vessel or Defect Size",
+    "search_term": "balloon inflated to",
+    "value_hint": "",
+    "notes": "Size balloon was inflated to in mm",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.01",
+    "field_name": "Vessel or Defect Size",
+    "search_term": "stretched diameter",
+    "value_hint": "",
+    "notes": "Stretched diameter of defect in mm",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.01",
+    "field_name": "Vessel or Defect Size",
+    "search_term": "defect size",
+    "value_hint": "",
+    "notes": "Look for mm value",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.01",
+    "field_name": "Vessel or Defect Size",
+    "search_term": "measuring",
+    "value_hint": "",
+    "notes": "Look for mm value following - verify context is vessel or defect",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "7.02",
+    "field_name": "Sizing Balloon",
+    "search_term": "sizing balloon",
+    "value_hint": "",
+    "notes": "Check Yes or No for septal defect closure",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.02",
+    "field_name": "Sizing Balloon",
+    "search_term": "balloon sizing",
+    "value_hint": "",
+    "notes": "Signal for sizing balloon use",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.03",
+    "field_name": "Number of Stents or Coils",
+    "search_term": "stent deployed",
+    "value_hint": "",
+    "notes": "Count number of stents deployed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.03",
+    "field_name": "Number of Stents or Coils",
+    "search_term": "coil deployed",
+    "value_hint": "",
+    "notes": "Count number of coils deployed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.03",
+    "field_name": "Number of Stents or Coils",
+    "search_term": "coils placed",
+    "value_hint": "",
+    "notes": "Count number placed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.03",
+    "field_name": "Number of Stents or Coils",
+    "search_term": "stents placed",
+    "value_hint": "",
+    "notes": "Count number placed",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.04",
+    "field_name": "Catheter Complication Severity",
+    "search_term": "no adverse",
+    "value_hint": "Q10980. No adverse effect",
+    "notes": "No harm occurred",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.04",
+    "field_name": "Catheter Complication Severity",
+    "search_term": "no complication",
+    "value_hint": "Q10980. No adverse effect",
+    "notes": "Verify no catheter complications",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.04",
+    "field_name": "Catheter Complication Severity",
+    "search_term": "major complication",
+    "value_hint": "Q10983. Major",
+    "notes": "Life-threatening if not treated",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.04",
+    "field_name": "Catheter Complication Severity",
+    "search_term": "catastrophic",
+    "value_hint": "Q10984. Catastrophic",
+    "notes": "Associated with death",
+    "match_type": "word_boundary"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "embolisation of device",
+    "value_hint": "155037",
+    "notes": "Device embolisation complication",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "device embolised",
+    "value_hint": "155037",
+    "notes": "Device embolisation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "device migrated",
+    "value_hint": "155037",
+    "notes": "Device migration",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "failed to deploy",
+    "value_hint": "155040",
+    "notes": "Failed device implant",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "failed attempt to implant",
+    "value_hint": "155040",
+    "notes": "Failed device implant",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "bail out surgical",
+    "value_hint": "159095",
+    "notes": "Emergency surgical procedure required",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "bail out transcatheter",
+    "value_hint": "159094",
+    "notes": "Emergency transcatheter procedure required",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "vessel perforation",
+    "value_hint": "155003",
+    "notes": "Inadvertent perforation during catheterisation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "cardiac perforation",
+    "value_hint": "155003",
+    "notes": "Inadvertent perforation during catheterisation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "coronary compression",
+    "value_hint": "155061",
+    "notes": "Coronary arterial compression following device implantation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "stent embolisation",
+    "value_hint": "155071",
+    "notes": "Embolisation of stent",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "conduit rupture",
+    "value_hint": "155078",
+    "notes": "Rupture of conduit or vessel following stent implantation",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "access site complication",
+    "value_hint": "",
+    "notes": "Check severity - transfusion thrombolysis or surgery required",
+    "match_type": "phrase"
+  },
+  {
+    "field": "7.05",
+    "field_name": "Catheter Complications",
+    "search_term": "haemolysis",
+    "value_hint": "155154",
+    "notes": "Mechanical haemolysis due to implanted device requiring transfusion",
+    "match_type": "word_boundary"
+  }
+]
