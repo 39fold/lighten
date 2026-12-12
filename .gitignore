@@ -27,6 +27,10 @@
 !/src/template.html
 !/src/records.html
 !/src/styles.css
+!/src/brand/
+!/src/brand/mark.svg
+!/src/brand/concept.png
+!/src/brand/README.md
 !/src/data/
 !/src/data/dictionary.json
 !/tools/

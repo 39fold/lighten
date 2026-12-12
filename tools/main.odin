@@ -123,6 +123,7 @@ render_app :: proc() -> string {
 	assets := struct {build: string, dictionary: E.Dictionary, workerSource, engineWasm: string}{project_version(), dict, read("src/vendor/ocr.worker.js"), base64.encode(transmute([]byte)read(".build/engine.wasm"))}
 	bundles := []struct {name, value: string}{
 		{"styles", read("src/styles.css")},
+		{"brand_mark", base64.encode(transmute([]byte)read("src/brand/mark.svg"))},
 		{"library", inline(read("src/vendor/tesseract.bundle.js"))},
 		{"assets", strings.concatenate({"globalThis.ScreenReadAssets = ", inline(E.encode(assets)), ";"})},
 		{"core", strings.concatenate({read("src/browser/sources.js"), "\n", read("src/browser/bridge.js"), "\n", read("src/browser/ocr.js")})},
