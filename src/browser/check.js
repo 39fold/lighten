@@ -196,6 +196,16 @@
     assert(saved.captures[0].words.length > 0, 'OCR did not provide coordinates');
     assert(saved.candidates.every(candidate => new Set(candidate.captureIds).size === candidate.captureIds.length), 'Repeated source reference');
     assert(C.caseStats(saved).bytes === encoderLength(C.serializeJSON(saved)), 'Incorrect serialized byte budget');
+    const annotated = { ...saved, history: [...saved.history, {
+      action: 'synthetic_serialization_check', image: 'lighten-image:1',
+      note: 'Fictional — α 😀 "image":"lighten-image:1"', fraction: 0.125,
+    }] };
+    const annotatedJSON = C.serializeJSON(annotated);
+    const annotatedSaved = JSON.parse(annotatedJSON);
+    assert(C.caseStats(annotated).bytes === encoderLength(annotatedJSON) &&
+      Object.keys(annotated.history.at(-1)).every(key => annotatedSaved.history.at(-1)[key] === annotated.history.at(-1)[key]) &&
+      annotatedSaved.captures[0].image === saved.captures[0].image,
+      'Image transport changed history, Unicode, numeric encoding or serialized byte accounting');
     await click('reset');
     await $('restore').onchange({ target: { files: [new File([serialized], 'case.json', { type: 'application/json' })] } });
     assert($('error-summary').hidden, $('error-summary').textContent);

@@ -6652,9 +6652,20 @@ globalThis.LightenAssets = {"build":"0.9.0","dictionary":{"sha256":"2fc7768e3a7e
       },
       serializeJSON(record) {
         if (sourceFile) throw Error('Save the local evidence file to retain this case.');
-        const saved = metadata(record);
-        for (const cap of saved.captures) cap.image = images.get(cap.image).image;
-        return JSON.stringify(saved);
+        const wired = wire(record);
+        const serialized = invoke('serializeJSON', { record: wired });
+        // Preserve Odin's canonical number/string encoding and exact byte count.
+        // Its typed Record emits captures before history; replace only those
+        // ordered image references, leaving quoted text and history untouched.
+        let captureIndex = 0;
+        const result = serialized.replace(/"image":"(lighten-image:[0-9]+)"/g, (entry, id) => {
+          if (captureIndex === wired.captures.length) return entry;
+          if (wired.captures[captureIndex++].image !== id || !images.get(id)?.image)
+            throw Error('Saved source image references do not match the case.');
+          return '"image":' + JSON.stringify(images.get(id).image);
+        });
+        if (captureIndex !== wired.captures.length) throw Error('Saved source images are incomplete.');
+        return result;
       },
       async prepareSource(record, image, capture = null) {
         if (!sourceFile) return image;
