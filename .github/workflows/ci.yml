@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  checks:
+    name: CI checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install checksum-verified Odin and the WASM linker
+        run: |
+          url=$(jq -er '.url' .github/odin-linux-amd64.json)
+          sha256=$(jq -er '.sha256' .github/odin-linux-amd64.json)
+          archive="$RUNNER_TEMP/odin.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --connect-timeout 10 --max-time 180 "$url" -o "$archive"
+          printf '%s  %s\n' "$sha256" "$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/lighten-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/lighten-bin" --strip-components=1
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends lld-14
+          ln -s "$(command -v wasm-ld-14)" "$RUNNER_TEMP/lighten-bin/wasm-ld"
+          echo "$RUNNER_TEMP/lighten-bin" >> "$GITHUB_PATH"
+
+      - name: Check compiler identity and record runner tools
+        run: |
+          expected="odin version $(cat odin-version.txt)"
+          actual=$(odin version)
+          test "$actual" = "$expected"
+          browser=$(command -v google-chrome)
+          echo "LIGHTEN_BROWSER_PATH=$browser" >> "$GITHUB_ENV"
+          mkdir -p reports/local
+          {
+            uname -a
+            odin version
+            wasm-ld --version
+            "$browser" --version
+          } | tee reports/local/ci-environment.txt
+
+      - name: Lint GitHub Actions workflows
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --connect-timeout 10 --max-time 180 \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            -o "$archive"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Vet and build the native tools
+        run: odin build tools -o:speed -vet -warnings-as-errors -out:lighten-tools
+
+      # Do not regenerate the HTML before this check: stale committed output must fail.
+      - name: Verify generated app, viewer, checksums and size budget
+        run: ./lighten-tools check
+
+      - name: Run application tests with memory tracking
+        run: odin test tests/odin -vet -warnings-as-errors -out:lighten-tests
+
+      - name: Run tooling tests with memory tracking
+        run: odin test tools -vet -warnings-as-errors -out:lighten-tool-tests
+
+      - name: Evaluate synthetic retrieval and evidence
+        run: ./lighten-tools evaluate --output reports/local/core-evaluation.json
+
+      # Missing sandbox support, failed checks and incomplete reports all fail CI.
+      - name: Run the sandboxed browser and embedded OCR harness
+        run: ./lighten-tools browser
+
+      - name: Verify checks left the checkout unchanged
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
+      - name: Retain synthetic diagnostics, including on failure
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/local/ci-environment.txt
+            reports/local/core-evaluation.json
+            reports/local/browser-results.json
+            reports/local/browser-console.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Retain the full browser harness on failure
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/local/browser-check.html
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Deliver the verified offline app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighten-${{ github.sha }}
+          path: Lighten.html
+          if-no-files-found: error
+          retention-days: 14

@@ -9,6 +9,13 @@
 !/VERSION
 !/Lighten.html
 
+# Reviewed automation configuration; local agent instructions remain ignored.
+!/.github/
+!/.github/workflows/
+!/.github/workflows/ci.yml
+!/.github/dependabot.yml
+!/.github/odin-linux-amd64.json
+
 # First-party source and tooling.
 !/src/
 !/src/engine/
@@ -39,6 +46,7 @@
 # Project documentation and recorded evaluation inputs/results.
 !/docs/
 !/docs/evaluation.md
+!/docs/ci.md
 !/docs/core-evaluation.json
 !/docs/odin-architecture.md
 !/docs/ollama-interpretation.md
