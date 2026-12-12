@@ -104,7 +104,14 @@ compile_wasm :: proc() {
 	if err := os.make_directory_all(".build"); err != nil && !os.exists(".build") {
 		fail("Cannot create .build.")
 	}
-	execute([]string{"odin", "build", "src/wasm", "-target:freestanding_wasm32", "-o:size", "-vet", "-warnings-as-errors", "-out:.build/engine.wasm", "-extra-linker-flags:--max-memory=805306368"})
+	root_state, root_out, _, root_err := os.process_exec({command = []string{"odin", "root"}}, context.allocator)
+	cwd, cwd_err := os.get_working_directory(context.allocator)
+	if root_err != nil || !root_state.success || strings.trim_space(string(root_out)) == "" || cwd_err != nil {
+		fail("Cannot resolve compiler/project paths for reproducible WASM.")
+	}
+	// Keep assertion source locations without embedding developer/runner paths.
+	compiler_root := strings.trim_right(strings.trim_space(string(root_out)), "/\\")
+	execute([]string{"odin", "build", "src/wasm", "-target:freestanding_wasm32", "-o:size", "-vet", "-warnings-as-errors", "-out:.build/engine.wasm", "-extra-linker-flags:--max-memory=805306368", fmt.aprintf("-path-prefix-map:%s=.", cwd), fmt.aprintf("-path-prefix-map:%s=odin", compiler_root)})
 	bytes := read(".build/engine.wasm")
 	if len(bytes) < 8 || bytes[:8] != "\x00asm\x01\x00\x00\x00" {
 		fail("Invalid compiled WASM artifact.")
