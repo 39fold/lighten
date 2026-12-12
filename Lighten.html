@@ -5,7 +5,7 @@
       rel="icon"
       type="image/svg+xml"
       sizes="any"
-      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23096b62%22%2F%3E%3Cpath%20d%3D%22M9%206h10l5%205v15H9z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M19%206v5h5M13%2015h7M13%2018h5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%2022h22%22%20stroke%3D%22%239ce5ce%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTIgODgiIGZpbGw9Im5vbmUiPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI4OCIgaGVpZ2h0PSI2NCIgcng9IjEyIiBmaWxsPSIjMDgyZTRiIi8+CiAgPHJlY3QgeD0iOCIgeT0iMTQiIHdpZHRoPSI4MCIgaGVpZ2h0PSI1MCIgcng9IjgiIGZpbGw9IiNmY2Y4ZjAiLz4KICA8cGF0aCBkPSJNMTggMjZoNTgiIHN0cm9rZT0iIzA4MmU0YiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cmVjdCB4PSIxMyIgeT0iMzQiIHdpZHRoPSI3MCIgaGVpZ2h0PSIxMSIgcng9IjMuNSIgZmlsbD0iI2E1ZjJjNyIvPgogIDxwYXRoIGQ9Ik0xOCAzOS41aDU5TTE4IDUzaDE4IiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iNDMiIHk9IjQ3IiB3aWR0aD0iNjEiIGhlaWdodD0iMzIiIHJ4PSI4IiBmaWxsPSIjZmNmOGYwIiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPHBhdGggZD0iTTU0IDUzLjVjLTMuNCAxLjMtNSAzLjctNSA2LjUgMCAyLjIgMS4yIDMuMyAyLjkgMy4zIDEuNyAwIDIuOS0xLjIgMi45LTIuOXMtMS4yLTIuOC0yLjktMi44Yy40LTEuMiAxLjMtMi4yIDIuOC0yLjlsLS43LTEuMlptNyAwYy0zLjQgMS4zLTUgMy43LTUgNi41IDAgMi4yIDEuMiAzLjMgMi45IDMuMyAxLjcgMCAyLjktMS4yIDIuOS0yLjlzLTEuMi0yLjgtMi45LTIuOGMuNC0xLjIgMS4zLTIuMiAyLjgtMi45bC0uNy0xLjJaIiBmaWxsPSIjMzhiZDgwIi8+CiAgPHBhdGggZD0iTTY3IDU5aDI3TTU3IDY5aDMxIiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg=="
     />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,17 +13,18 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Lighten · Local audit draft</title>
+    <title>Lighten · Review with evidence</title>
     <style>
 
       :root {
         color-scheme: light;
-        --ink: #17313e;
-        --muted: #526875;
-        --line: #d7e2e4;
-        --accent: #096b62;
-        --soft: #e9f4f0;
-        --bg: #f4f6f6;
+        --ink: #082e4b;
+        --muted: #516577;
+        --line: #d6e0dc;
+        --accent: #166554;
+        --soft: #edf8f1;
+        --mint: #a5f2c7;
+        --bg: #fcf8f0;
       }
       * {
         box-sizing: border-box;
@@ -52,10 +53,29 @@
         padding-top: 32px;
       }
       h1 {
-        margin: 4px 0;
-        font-size: clamp(24px, 2.6vw, 34px);
+        margin: 0;
+        font-size: clamp(26px, 2.6vw, 34px);
         line-height: 1.25;
         letter-spacing: -0.035em;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .brand > div {
+        min-width: 0;
+      }
+      .brand-mark {
+        display: block;
+        flex: 0 0 auto;
+      }
+      .brand-caption {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 14px;
       }
       h2 {
         font-size: 23px;
@@ -123,6 +143,11 @@
         border-color: var(--accent);
         color: var(--accent);
         font-weight: 700;
+      }
+      .steps button[aria-current] span {
+        background: var(--mint);
+        border-color: var(--mint);
+        color: var(--ink);
       }
       .steps span {
         display: inline-grid;
@@ -436,7 +461,7 @@
         font-weight: 600;
       }
       tr.selected {
-        background: #e9f4f0;
+        background: var(--soft);
       }
       td:nth-child(2) {
         max-width: 150px;
@@ -728,6 +753,8 @@
 #live-evidence h3 { margin-top: 0; }
 @media (max-width: 600px) {
   header, main { padding-left: 14px; padding-right: 14px; }
+  .brand { gap: 10px; }
+  .brand-mark { width: 64px; height: auto; }
   .row { flex-wrap: wrap; }
   .row > label { min-width: 100px; }
   .steps { gap: 2px; }
@@ -740,9 +767,12 @@
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
     <header>
-      <div>
-        <p class="eyebrow">LIGHTEN</p>
-        <h1>Read alongside. Review with evidence.</h1>
+      <div class="brand">
+        <img class="brand-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTIgODgiIGZpbGw9Im5vbmUiPgogIDxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSI4OCIgaGVpZ2h0PSI2NCIgcng9IjEyIiBmaWxsPSIjMDgyZTRiIi8+CiAgPHJlY3QgeD0iOCIgeT0iMTQiIHdpZHRoPSI4MCIgaGVpZ2h0PSI1MCIgcng9IjgiIGZpbGw9IiNmY2Y4ZjAiLz4KICA8cGF0aCBkPSJNMTggMjZoNTgiIHN0cm9rZT0iIzA4MmU0YiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cmVjdCB4PSIxMyIgeT0iMzQiIHdpZHRoPSI3MCIgaGVpZ2h0PSIxMSIgcng9IjMuNSIgZmlsbD0iI2E1ZjJjNyIvPgogIDxwYXRoIGQ9Ik0xOCAzOS41aDU5TTE4IDUzaDE4IiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iNDMiIHk9IjQ3IiB3aWR0aD0iNjEiIGhlaWdodD0iMzIiIHJ4PSI4IiBmaWxsPSIjZmNmOGYwIiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPHBhdGggZD0iTTU0IDUzLjVjLTMuNCAxLjMtNSAzLjctNSA2LjUgMCAyLjIgMS4yIDMuMyAyLjkgMy4zIDEuNyAwIDIuOS0xLjIgMi45LTIuOXMtMS4yLTIuOC0yLjktMi44Yy40LTEuMiAxLjMtMi4yIDIuOC0yLjlsLS43LTEuMlptNyAwYy0zLjQgMS4zLTUgMy43LTUgNi41IDAgMi4yIDEuMiAzLjMgMi45IDMuMyAxLjcgMCAyLjktMS4yIDIuOS0yLjlzLTEuMi0yLjgtMi45LTIuOGMuNC0xLjIgMS4zLTIuMiAyLjgtMi45bC0uNy0xLjJaIiBmaWxsPSIjMzhiZDgwIi8+CiAgPHBhdGggZD0iTTY3IDU5aDI3TTU3IDY5aDMxIiBzdHJva2U9IiMwODJlNGIiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==" width="84" height="66" alt="" />
+        <div>
+          <h1>Lighten</h1>
+          <p class="brand-caption">Read alongside. Review with evidence.</p>
+        </div>
       </div>
       <div class="privacy">
         <strong>Processed locally in your browser</strong

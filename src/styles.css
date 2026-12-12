@@ -1,12 +1,13 @@
 
       :root {
         color-scheme: light;
-        --ink: #17313e;
-        --muted: #526875;
-        --line: #d7e2e4;
-        --accent: #096b62;
-        --soft: #e9f4f0;
-        --bg: #f4f6f6;
+        --ink: #082e4b;
+        --muted: #516577;
+        --line: #d6e0dc;
+        --accent: #166554;
+        --soft: #edf8f1;
+        --mint: #a5f2c7;
+        --bg: #fcf8f0;
       }
       * {
         box-sizing: border-box;
@@ -35,10 +36,29 @@
         padding-top: 32px;
       }
       h1 {
-        margin: 4px 0;
-        font-size: clamp(24px, 2.6vw, 34px);
+        margin: 0;
+        font-size: clamp(26px, 2.6vw, 34px);
         line-height: 1.25;
         letter-spacing: -0.035em;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .brand > div {
+        min-width: 0;
+      }
+      .brand-mark {
+        display: block;
+        flex: 0 0 auto;
+      }
+      .brand-caption {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 14px;
       }
       h2 {
         font-size: 23px;
@@ -106,6 +126,11 @@
         border-color: var(--accent);
         color: var(--accent);
         font-weight: 700;
+      }
+      .steps button[aria-current] span {
+        background: var(--mint);
+        border-color: var(--mint);
+        color: var(--ink);
       }
       .steps span {
         display: inline-grid;
@@ -419,7 +444,7 @@
         font-weight: 600;
       }
       tr.selected {
-        background: #e9f4f0;
+        background: var(--soft);
       }
       td:nth-child(2) {
         max-width: 150px;
@@ -711,6 +736,8 @@
 #live-evidence h3 { margin-top: 0; }
 @media (max-width: 600px) {
   header, main { padding-left: 14px; padding-right: 14px; }
+  .brand { gap: 10px; }
+  .brand-mark { width: 64px; height: auto; }
   .row { flex-wrap: wrap; }
   .row > label { min-width: 100px; }
   .steps { gap: 2px; }

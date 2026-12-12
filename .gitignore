@@ -27,6 +27,10 @@
 !/src/template.html
 !/src/records.html
 !/src/styles.css
+!/src/brand/
+!/src/brand/mark.svg
+!/src/brand/concept.png
+!/src/brand/README.md
 !/src/data/
 !/src/data/dictionary.json
 !/tools/
@@ -47,6 +51,7 @@
 !/docs/
 !/docs/evaluation.md
 !/docs/ci.md
+!/docs/release-notes.md
 !/docs/core-evaluation.json
 !/docs/odin-architecture.md
 !/docs/ollama-interpretation.md
