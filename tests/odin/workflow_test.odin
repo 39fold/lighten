@@ -89,6 +89,14 @@ workflow_case :: proc(env: ^E.Environment) -> (E.Record, E.Workflow_State) {
 	result := E.workflow_transition(r, state, {action = "approve", decision = d}, {}, &env)
 	testing.expect(t, strings.contains(result.error, "Open Review"))
 	testing.expect(t, !result.changed)
+	// Before the first OCR result there may be no selected field at all.
+	// The hidden form must still explain the paused-Review boundary.
+	state.selected = ""
+	for action in ([]string{"approval_check", "approve"}) {
+		blocked := E.workflow_transition(r, state, {action = action, decision = d}, {reading = true, processing = true}, &env)
+		testing.expect(t, strings.contains(blocked.error, "Open Review") && !blocked.changed)
+		testing.expect(t, blocked.record == nil)
+	}
 }
 
 @(test) workflow_approve_advances_one_field_and_reuses_initials :: proc(t: ^testing.T) {
