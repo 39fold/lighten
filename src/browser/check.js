@@ -9,7 +9,7 @@
   result.id = 'browser-result'; result.dataset.status = 'running';
   result.setAttribute('role', 'status'); document.body.prepend(result);
   const findings = [], C = LightenCore, dictionary = LightenAssets.dictionary;
-  const harnessRevision = '2026-12-11.1';
+  const harnessRevision = '2026-12-11.2';
   const report = {
     schema: 'lighten-browser-report/1', startedAt: new Date().toISOString(),
     harnessRevision,
@@ -24,7 +24,10 @@
   const event = () => ({ preventDefault() {} });
   const click = async id => { assert(!$(id).disabled, id + ' is disabled'); await $(id).onclick(event()); };
   const submit = (id, submitter) => $(id).onsubmit({ ...event(), submitter: submitter ? $(submitter) : null });
-  const progress = stage => { report.functional.activeStage = stage; renderResult('RUNNING: ' + stage); };
+  const progress = stage => {
+    report.functional.activeStage = stage; renderResult('RUNNING: ' + stage);
+    if (globalThis.LightenAutomatedCheck) console.info('LIGHTEN_BROWSER_STAGE:' + JSON.stringify(stage));
+  };
   const stage = async (name, action) => {
     progress(name);
     return withTimeout(Promise.resolve().then(action), name);
@@ -1009,6 +1012,9 @@
     report.functional.status = result.dataset.status;
     report.functional.finishedAt = new Date().toISOString();
     publish();
+    if (globalThis.LightenAutomatedCheck) {
+      console.info('LIGHTEN_BROWSER_REPORT:' + encodeReport(report) + ':END');
+    }
   }
   installMeasurements();
 

@@ -8,7 +8,6 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:os"
 import "core:strings"
-import "core:time"
 
 fail :: proc(message: string) -> ! {
 	fmt.eprintln(message)
@@ -160,8 +159,8 @@ fixtures :: proc(check: bool) {
 	}
 }
 
-browser_report :: proc(dom: string) -> (string, string, string) {
-	matches := E.regex_matches(dom, `data-browser-report="([A-Za-z0-9+/=]+)"`)
+browser_report :: proc(dom: string, pattern := `data-browser-report="([A-Za-z0-9+/=]+)"`) -> (string, string, string) {
+	matches := E.regex_matches(dom, pattern)
 	if len(matches) != 1 {
 		return "", "", "Browser report is missing or ambiguous."
 	}
@@ -185,7 +184,10 @@ browser :: proc() {
 	}
 	app := read("Lighten.html")
 	identity := struct {sha256: string, bytes: int}{sha256(app), len(app)}
-	html := replace(app, "</body>", strings.concatenate({"<script>\nglobalThis.LightenTestBuild = ", inline(E.encode(identity)), ";\n", read("src/browser/source-check.js"), "\n", read("src/browser/check.js"), "\n</script></body>"}))
+	write("reports/local/browser-results.json", E.encode(struct {
+		schema: string, app: type_of(identity), functional: struct {status: string},
+	}{"lighten-browser-report/1", identity, {"running"}}))
+	html := replace(app, "</body>", strings.concatenate({"<script>\nglobalThis.LightenAutomatedCheck = true;\nglobalThis.LightenTestBuild = ", inline(E.encode(identity)), ";\n", read("src/browser/source-check.js"), "\n", read("src/browser/check.js"), "\n</script></body>"}))
 	write("reports/local/browser-check.html", html)
 	// A real, sandboxed Chromium is mandatory. Never add --no-sandbox.
 	path := os.get_env("LIGHTEN_BROWSER_PATH", context.allocator)
@@ -198,32 +200,13 @@ browser :: proc() {
 	}
 	prefix := "file://" if strings.has_prefix(cwd, "/") else "file:///"
 	url := strings.concatenate({prefix, replace(cwd, "\\", "/"), "/reports/local/browser-check.html"})
-	log, log_err := os.create("reports/local/browser-dom.html")
-	if log_err != nil {
-		fail("Cannot create browser output file.")
-	}
-	defer os.close(log)
-	process, launch_err := os.process_start({command = []string{path, "--headless", "--dump-dom", "--virtual-time-budget=180000", "--disable-background-networking", url}, stdout = log, stderr = os.stderr})
-	if launch_err != nil {
-		fail("BLOCKED: no sandbox-capable Chromium available. Set LIGHTEN_BROWSER_PATH, or open reports/local/browser-check.html in the target browser. Native tests do not establish browser readiness.")
-	}
-	state, wait_err := os.process_wait(process, timeout = 240*time.Second)
-	if wait_err != nil {
-		_ = os.process_kill(process)
-		_, _ = os.process_wait(process)
-		fail("Browser check timed out.")
-	}
-	if !state.success {
-		fail("BLOCKED/FAILED: sandboxed browser did not complete. Inspect its output; do not disable sandboxing.")
-	}
-	dom := read("reports/local/browser-dom.html")
-	report, report_status, report_err := browser_report(dom)
+	report, report_status, report_err := run_browser_process(path, url)
 	if report_err != "" {
 		fail(report_err)
 	}
 	write("reports/local/browser-results.json", report)
-	if report_status != "passed" || !strings.contains(dom, `id="browser-result" data-status="passed"`) {
-		fail("Browser checks failed or did not finish. Inspect reports/local/browser-dom.html.")
+	if report_status != "passed" {
+		fail("Browser checks failed. Inspect reports/local/browser-results.json and browser-console.log.")
 	}
 	fmt.println("Browser harness passed. OS window selection, actual disk downloads, offline network inspection and visual/platform checks remain manual gates.")
 }
