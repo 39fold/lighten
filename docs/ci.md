@@ -39,7 +39,7 @@ WASM compilation maps project and compiler paths to stable prefixes, retaining
 assertion locations while making the generated HTML independent of checkout and
 compiler installation directories.
 
-The job has a 20-minute limit, a read-only repository token, no persisted checkout
+The checks job has a 20-minute limit, a read-only repository token, no persisted checkout
 credentials and no project secrets. Actions are pinned to full commit hashes;
 Dependabot proposes weekly updates for review. Pull requests execute through
 `pull_request` on GitHub-hosted runners. No private SSH keys, Ollama server,
@@ -50,8 +50,40 @@ including after a failed check when available. The full browser harness is a
 separate seven-day artifact on failed, non-cancelled runs only; successful runs
 retain the small reports/logs without duplicating the embedded app. Only a
 successful complete run uploads the verified `ScreenRead.html`, identified by
-its tested commit, for fourteen days. This is build-artifact delivery; there is
-no automated release, deployment or change to the repository's source files.
+its tested commit, for fourteen days. This is build-artifact delivery; CI does
+not publish releases or change repository source files.
+
+## Publish a download using the GitHub website
+
+End users download `ScreenRead.html` from a GitHub Release and open it locally.
+They need no compiler, source checkout, ZIP extraction or GitHub account. The
+README's permanent download address is:
+
+`https://github.com/ai-mindset/second-read/releases/latest/download/ScreenRead.html`
+
+Maintainers need only ordinary Git and the GitHub website; no GitHub CLI or
+local API token is required.
+
+1. Merge the intended source, rebuilt HTML, `VERSION` and updated
+   [release notes](release-notes.md) into `main` after CI passes. Each release
+   needs an unused version; never replace a release or retarget its tag.
+2. Open **Actions → CI**, select the successful **main push** run for that merge
+   and download its `screenread-<tested commit>` artifact. Extract the artifact
+   ZIP and keep `ScreenRead.html`. The ZIP is only for maintainers; users will
+   download the HTML directly from the release.
+3. Open **Releases → Draft a new release**. Create `v<VERSION>` at that tested
+   main commit, title it **Second Read <VERSION> — experimental demo**, and
+   paste the release notes. Attach the extracted `ScreenRead.html` itself.
+4. Select **Set as the latest release**, leave **Set as a pre-release** unchecked,
+   and publish. An ordinary release makes the permanent `latest/download` link
+   work; the experimental title and notes retain the synthetic-only limits.
+5. Download the HTML using the README link, compare it with the tested file,
+   open it and try the fictional image. Until this succeeds, do not report
+   download verification as passed.
+
+The HTML is the only required download. GitHub's automatically generated source
+archives are for developers. This release is a synthetic-only proof of concept;
+publishing it makes no clinical or production-readiness claim.
 
 ## Repository setup
 

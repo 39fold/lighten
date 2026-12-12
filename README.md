@@ -1,82 +1,115 @@
+<img src="src/brand/mark.svg" width="96" height="76" alt="" />
+
 # Second Read
 
-An offline proof of concept for collecting evidence from visible EPR documents
-and helping a human abstract NICOR/NCHDA fields. It works from shared windows or
-screenshots without requiring complete record exports. The reviewer decides.
+Read visible documents alongside an offline second reader. Collect passages and
+source images, then check and approve each proposed value yourself.
 
-**Synthetic material only.** This is an experimental second reader, not a
-validated clinical tool or NICOR submission system. Working version: [VERSION](VERSION) (unreleased);
-model quality and client demonstration readiness remain unverified.
+**[Download Second Read — ScreenRead.html](https://github.com/ai-mindset/second-read/releases/latest/download/ScreenRead.html)**
 
-## Try it
+1. Download the HTML file using the link above.
+2. Open it in desktop Chrome or Edge. Everything needed for OCR is in that file;
+   there is no installation, account or build step.
+3. Enter a fictional case name and choose **Open case**, then **Use screenshots
+   instead → Try fictional operation image** to try the included example.
 
-Open [ScreenRead.html](ScreenRead.html) directly in a desktop browser with
-JavaScript and WebAssembly enabled. The 7.94 MB file embeds OCR and the dictionary;
-normal collection/review needs no installation, account, server or runtime download.
+**Synthetic material only.** This is an experimental demo, not a validated clinical
+tool. **Save your case before closing:** unsaved work is lost.
 
-1. Open a case for one fictional patient and target procedure.
-2. Share the records window, check the proposed view and case, then choose
-   **Start automatic reading**. Scroll with Second Read visible; use
-   **Change document** before reading another document. Pasted/chosen images work too.
-3. Choose **Continue to review** to pause collection and finish pending reads.
-   Inspect each passage and source image, then **Approve**, **Change** or **Defer**.
-   Preparing or selecting a value never approves it; new evidence requires reapproval.
-4. Save the case to retain images and unfinished edits. Export CSV for reviewed
-   values and manual transfer. Nothing writes to an EPR or audit database.
+<details>
+<summary>Read your own fictional documents and review the results</summary>
 
-Start with the [fictional records viewer](tests/fixtures/records.html), or select
-**Try fictional operation image** under **Use screenshots instead** in the app.
-Only visible views are collected; fast scrolling can leave gaps. Large views may
-be reduced for OCR, so check readability and revisit missed content.
+Share the records window, check the proposed view and case, then choose
+**Start automatic reading**. Scroll with Second Read visible; use **Change
+document** before reading another document. Pasted/chosen screenshots work too.
 
-## Capabilities and limits
+Choose **Continue to review** to pause collection and finish pending reads.
+Check each passage against its source image, then **Approve**, **Change** or
+**Defer**. Choosing a suggestion never approves it; new evidence requires
+reapproval. Save the case to retain images and unfinished edits, and export CSV
+for manual transfer. Nothing writes to an EPR or audit database.
 
-- **Local OCR and retrieval:** Tesseract plus a provisional dictionary of
-  648 rows across 32 fields. Retains images, OCR coordinates and document context.
-- **Human review:** prepared weight/height, labelled device identifiers and NYHA
-  values, plus source-wording drafts and manual corrections. Device sizes require
-  manual checking/entry. Dictionary hints never establish submission codes.
-- **Storage:** memory-only cases allow 80 views/160 MB serialized data. An explicitly selected
-  local evidence file allows 1,000 views/1 GB, with 20 MB metadata. Reopened archives
-  are read-only until a writable file is selected. **Save before closing:** only
-  completed downloads/checkpoints retain your work. [Storage details](docs/source-storage.md).
-- **Optional interpretation:** a separate Odin/curl command sends exported
-  synthetic text through your configured SSH tunnel to Ollama. Import its
-  evidence-linked temporal proposals in paused Review; approve each field yourself.
-  The browser makes no model connections and bundles no model runtime or weights.
-  [Ollama setup and workflow](docs/ollama-interpretation.md).
+Only visible views are collected. Fast scrolling can leave gaps, and large views
+may be reduced for OCR: check readability and revisit missed content. The
+[fictional records viewer](tests/fixtures/records.html) supplies more sample
+documents; to use it offline, download its HTML file too.
 
-**Verification:** native tests, build/vet checks and automated Linux browser/OCR
-checks pass. Live model probes exposed semantic errors and omissions despite valid
-quotations. Real sharing, offline network inspection, memory, accessibility,
-Windows/macOS support and reviewer benefit remain open. A lightweight 16 GB CPU-only laptop is the target;
-server inference does not establish that target. [Evidence and open gates](docs/evaluation.md).
+</details>
 
-## Development
+<details>
+<summary>What is included, and where is my data kept?</summary>
 
-Odin owns domain logic and compiles to embedded, zero-host-import WASM. JavaScript
-handles browser APIs, rendering and OCR promises. Edit source, then rebuild the
-generated HTML. Use the compiler pinned in [odin-version.txt](odin-version.txt)
-and `wasm-ld`; no Node/npm setup is required.
+- **Local OCR and search:** embedded Tesseract and a provisional dictionary of
+  648 rows across 32 NICOR/NCHDA fields. The HTML needs no runtime downloads.
+- **Evidence and review:** retained images, OCR coordinates and document context;
+  prepared measurements/device identifiers/NYHA values, source-wording drafts
+  and manual corrections. Dictionary hints do not establish submission codes.
+- **Storage:** memory-only cases allow 80 views/160 MB serialized data. An
+  explicitly selected local evidence file allows 1,000 views/1 GB, with 20 MB
+  metadata. Reopened archives are read-only until selected for writing.
+  Only completed saves/checkpoints retain work. [Storage details](docs/source-storage.md).
+- **Offline core:** the browser makes no model connections and bundles no model
+  runtime or weights. Capture, OCR and human review use the downloaded HTML.
+
+</details>
+
+<details>
+<summary>Optional local AI interpretation</summary>
+
+AI interpretation requires separate setup. A developer command sends exported
+synthetic text through an explicitly configured SSH tunnel to Ollama; you import
+the evidence-linked proposals into paused Review and approve each field yourself.
+The single HTML does not include a language model.
+
+Live probes exposed semantic errors and omissions despite valid quotations.
+Model quality and reviewer benefit remain unverified.
+[Setup and workflow](docs/ollama-interpretation.md).
+
+</details>
+
+<details>
+<summary>Verification and current limitations</summary>
+
+Native tests, vetted builds, generated-file checks and automated Linux browser/OCR
+checks pass, including the first [GitHub-hosted main run](https://github.com/ai-mindset/second-read/actions/runs/49010535952).
+Real sharing, offline network inspection, memory, accessibility, Windows/macOS
+support and reviewer benefit remain open. Chrome on Linux has automated test
+evidence; Edge and other platforms still need hands-on verification.
+
+A lightweight 16 GB CPU-only laptop is the target. Server inference does not
+establish that target or clinical accuracy. This is not a NICOR submission system.
+[Evidence and open gates](docs/evaluation.md).
+
+</details>
+
+<details>
+<summary>For developers: build, test and release</summary>
+
+Downloading the ready-to-open HTML requires none of these tools. To change the
+app, use the compiler pinned in [odin-version.txt](odin-version.txt) and `wasm-ld`.
+Odin owns domain logic and compiles to embedded WASM with zero host imports;
+JavaScript handles browser APIs, rendering and OCR promises. No Node/npm setup is
+required. Edit source and rebuild the generated HTML.
 
 ```sh
-odin build tools -o:speed -out:second-read-tools
+odin build tools -o:speed -vet -warnings-as-errors -out:second-read-tools
 ./second-read-tools build
-odin test tests/odin -out:second-read-tests
-odin test tools -out:second-read-tests
+odin test tests/odin -vet -warnings-as-errors -out:second-read-tests
+odin test tools -vet -warnings-as-errors -out:second-read-tool-tests
 ./second-read-tools check
 ```
 
-See [architecture](docs/odin-architecture.md), [evaluation/browser checks](docs/evaluation.md),
-[CI and required checks](docs/ci.md), and the [laptop checklist](docs/laptop-checklist.csv).
-Original `references/` and local reports stay ignored; neither is needed for ordinary builds.
+[Architecture](docs/odin-architecture.md) · [CI and publishing](docs/ci.md) ·
+[Laptop checklist](docs/laptop-checklist.csv). Original `references/` and local
+reports stay ignored; neither is needed for ordinary builds.
 
-`VERSION` contains the sole working version as `MAJOR.MINOR.PATCH`. After changing it, rebuild the app
-and use `git branch -m "$(./second-read-tools branch-name)"` to align a snapshot
-branch. `check` detects mismatched snapshot names; `branch-check` verifies explicitly.
-Historical versions in evaluation records stay fixed to their measured builds.
+`VERSION` is the sole working version. After a bump, rebuild; snapshot branches
+must match `./second-read-tools branch-name`. Historical evaluation identities
+stay fixed. After CI passes on `main`, use the GitHub website to publish the
+verified HTML as a release asset. No GitHub CLI is required. Users download the
+HTML directly from the release.
 
-## Licence
+</details>
 
-[MIT](LICENSE). Embedded third-party notices retain their own terms;
-[vendor provenance and hashes](src/vendor/manifest.json) accompany the OCR assets.
+[MIT licence](LICENSE) · Embedded third-party notices retain their own terms;
+[vendor provenance and hashes](src/vendor/manifest.json).

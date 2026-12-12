@@ -4,7 +4,49 @@ The current working version is recorded in [VERSION](../VERSION). Versions and
 checksums below identify measured snapshots; they are historical evidence and do
 not automatically apply to a later version.
 
+## Branding — 12 December 2026
+
+On `feat/branding`, based on `main` commit `3a9fc8b`, the approved screen/passage/
+quotation concept now has an editable SVG, embedded in the header and tab icon.
+The app uses the Second Read name, navy/mint/paper colours and system fonts.
+The unchanged concept and usage notes live in `src/brand/`; the PNG is not
+embedded in the app. No capture, review, case-format or model policy changed.
+
+The vetted native tools/WASM builds, generated-file/vendor comparison, 84
+application tests and nine tooling tests pass with memory tracking. Sandboxed
+Chrome 159.0.8154.58 on Linux passed all 21 browser groups for the branded HTML,
+SHA-256 `798ec8aced65850522fa7d3c0b5cd97b6352435ec678dd1b07b3e43ed8be03d9`,
+7,942,949 bytes. Production screenshots at 1440×1000 and 390×932 were inspected:
+the mark loaded, the header wrapped and no horizontal overflow was visible.
+Measured contrast ratios are 13.19:1 for navy on paper, 5.70:1 for caption text,
+6.95:1 for white button text and 10.73:1 for navy on mint. These checks do not
+establish full accessibility, offline network behaviour, real screen permissions,
+other platforms, target-laptop memory/latency or reviewer benefit. Synthetic
+screenshots and a copy of the browser report stay in `reports/local/branding/`.
+
+## Release preparation — 12 December 2026
+
+The README now leads with a direct HTML download and a three-step fictional
+example; longer usage, limitations and developer instructions are collapsed.
+Maintainers publish the HTML from a successful `main` CI run through GitHub's
+Releases website. No GitHub CLI or local API token is required. The release
+instructions use a fresh version tag at the tested commit and retain the
+synthetic-only designation.
+
+Local Actionlint, generated app/viewer/vendor comparison, 84 application tests
+and nine tooling tests pass, with vetting and default memory tracking. The
+release has not been published, and download/open verification is pending.
+The README download link becomes available only after publication. Branding
+browser evidence is recorded separately above; these documentation changes do
+not constitute another browser run.
+
 ## CI review follow-up — 12 December 2026
+
+Hosted follow-up: the first `main` push run for merged commit `3a9fc8b`
+[passed on GitHub](https://github.com/ai-mindset/second-read/actions/runs/49010535952).
+This closes the first-hosted-run gap for that commit. Required-check settings,
+release publication/download verification and the manual product gates remain
+unverified. The intended release commit must pass CI before publication.
 
 The full browser harness is now uploaded only on failed, non-cancelled runs;
 small diagnostics remain available on all non-cancelled runs. Native and WASM
