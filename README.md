@@ -105,9 +105,9 @@ reports stay ignored; neither is needed for ordinary builds.
 
 `VERSION` is the sole working version. After a bump, rebuild; snapshot branches
 must match `./second-read-tools branch-name`. Historical evaluation identities
-stay fixed. After CI passes on `main`, use the GitHub website to publish the
-verified HTML as a release asset. No GitHub CLI is required. Users download the
-HTML directly from the release.
+stay fixed. Push a `v<VERSION>` tag from `main` to run CI and create a draft
+release with the verified HTML attached. Review and publish the draft on GitHub;
+no GitHub CLI is required. Users download the HTML directly from the release.
 
 </details>
 

@@ -24,6 +24,20 @@ establish full accessibility, offline network behaviour, real screen permissions
 other platforms, target-laptop memory/latency or reviewer benefit. Synthetic
 screenshots and a copy of the browser report stay in `reports/local/branding/`.
 
+## Tag-triggered draft release — 12 December 2026
+
+Pushing `v<VERSION>` now runs the full CI suite before a separate job can draft
+an experimental release. The job checks version equality and main ancestry,
+uses the built-in token through curl/jq, and attaches the tested commit's HTML.
+It refuses existing releases and leaves publication to the maintainer. Draft
+creation, hosted upload and public download verification remain pending until
+the first version tag is pushed. No GitHub CLI or local API token is required.
+
+Local Actionlint and generated app/viewer/vendor comparison pass. Ten synthetic
+shell probes pass for success, existing published/draft releases, pagination,
+API/network/malformed-response failures, creation/upload failure and wrong byte
+counts. These use a mock HTTP client and do not establish hosted API integration.
+
 ## Release preparation — 12 December 2026
 
 The README now leads with a direct HTML download and a three-step fictional

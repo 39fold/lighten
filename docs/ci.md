@@ -1,8 +1,8 @@
 # Continuous integration
 
 [CI](../.github/workflows/ci.yml) runs on pull requests to `main`, pushes to
-`main`, merge-queue candidates, manual dispatch and a weekly schedule. There are
-no path filters: documentation and automation changes receive the same check.
+`main` or `v*` tags, merge-queue candidates, manual dispatch and a weekly schedule.
+There are no path filters: documentation and automation changes receive the same check.
 New commits cancel older runs for the same pull request. Main-branch runs are
 not interrupted by subsequent pushes.
 
@@ -50,10 +50,11 @@ including after a failed check when available. The full browser harness is a
 separate seven-day artifact on failed, non-cancelled runs only; successful runs
 retain the small reports/logs without duplicating the embedded app. Only a
 successful complete run uploads the verified `ScreenRead.html`, identified by
-its tested commit, for fourteen days. This is build-artifact delivery; CI does
-not publish releases or change repository source files.
+its tested commit, for fourteen days. Ordinary checks do not change repository
+source files or publish releases. Version-tag pushes additionally create a
+private draft with the tested HTML attached, after the checks job succeeds.
 
-## Publish a download using the GitHub website
+## Draft a release by pushing a tag
 
 End users download `ScreenRead.html` from a GitHub Release and open it locally.
 They need no compiler, source checkout, ZIP extraction or GitHub account. The
@@ -62,28 +63,46 @@ README's permanent download address is:
 `https://github.com/ai-mindset/second-read/releases/latest/download/ScreenRead.html`
 
 Maintainers need only ordinary Git and the GitHub website; no GitHub CLI or
-local API token is required.
+local API token is required. First merge the intended source, rebuilt HTML,
+`VERSION`, release workflow and [release notes](release-notes.md) into `main`.
+Then, from a clean checkout:
 
-1. Merge the intended source, rebuilt HTML, `VERSION` and updated
-   [release notes](release-notes.md) into `main` after CI passes. Each release
-   needs an unused version; never replace a release or retarget its tag.
-2. Open **Actions → CI**, select the successful **main push** run for that merge
-   and download its `screenread-<tested commit>` artifact. Extract the artifact
-   ZIP and keep `ScreenRead.html`. The ZIP is only for maintainers; users will
-   download the HTML directly from the release.
-3. Open **Releases → Draft a new release**. Create `v<VERSION>` at that tested
-   main commit, title it **Second Read <VERSION> — experimental demo**, and
-   paste the release notes. Attach the extracted `ScreenRead.html` itself.
-4. Select **Set as the latest release**, leave **Set as a pre-release** unchecked,
+```sh
+git switch main
+git pull --ff-only origin main
+git tag -a "v$(cat VERSION)" -m "Second Read $(cat VERSION) experimental demo"
+git push origin "refs/tags/v$(cat VERSION)"
+```
+
+The tag push runs the full CI suite. A separate job then requires the tag to
+match `VERSION` and the tagged commit to be in `main` history. It creates a
+**draft** release and attaches the unchanged `ScreenRead.html` from that exact
+commit, which has already passed the generated-artifact and browser checks.
+Only this tag-triggered job receives `contents: write`; it uses the built-in
+GitHub token through curl and jq, with no extra secret or local installation.
+No public release is made automatically.
+
+After the tag run succeeds:
+
+1. Open **Releases**, review the draft and its attached `ScreenRead.html`, and
+   check the release notes. The job summary also links to the draft.
+2. Select **Set as the latest release**, leave **Set as a pre-release** unchecked,
    and publish. An ordinary release makes the permanent `latest/download` link
    work; the experimental title and notes retain the synthetic-only limits.
-5. Download the HTML using the README link, compare it with the tested file,
+3. Download the HTML through the README link, compare it with the tested file,
    open it and try the fictional image. Until this succeeds, do not report
    download verification as passed.
 
-The HTML is the only required download. GitHub's automatically generated source
-archives are for developers. This release is a synthetic-only proof of concept;
-publishing it makes no clinical or production-readiness claim.
+Each new release needs an unused version. Never replace a release or retarget
+its tag. The job refuses an existing release, including a draft; if an upload
+fails, inspect the draft before recovering it manually. Do not blindly rerun
+an incomplete release or report a failed upload as ready. CI never deletes or
+overwrites releases/assets. The HTML is the only required user download;
+GitHub's automatically generated source archives are for developers.
+
+This release remains a synthetic-only proof of concept; publication makes no
+clinical or production-readiness claim. The permanent download URL becomes
+available only after a draft is published.
 
 ## Repository setup
 
