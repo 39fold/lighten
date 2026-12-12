@@ -314,12 +314,12 @@ workflow_transition :: proc(current: Record, previous: Workflow_State, event: Wo
 		}
 	case "edit", "outcome", "proposal", "defer", "discard", "wording", "model_proposal", "attach", "approval_check", "approve":
 		field := result.state.selected
-		if field_index(record, field) < 0 {err = "Unknown field."; break}
 		if !contains([]string{"edit", "outcome", "discard"}, event.action) && host.formProblem {err = "Shorten the current edit or discard it before confirming."; break}
 		if event.action != "discard" && (state.step != "review" || host.reading || host.processing || host.pending > 0) {err = "Open Review and finish pending reads before approving a field."; break}
 		// An edit during asynchronous source verification must be retained. Its
 		// new case/state revision invalidates the approval already in progress.
 		if host.busy && !contains([]string{"edit", "outcome", "discard"}, event.action) {err = "Wait for the screenshot to finish."; break}
+		if field_index(record, field) < 0 {err = "Unknown field."; break}
 		d := event.decision
 		switch event.action {
 		case "edit", "outcome", "defer":

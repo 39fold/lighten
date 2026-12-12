@@ -1353,6 +1353,9 @@
           } finally { setBusy(false); }
         });
         $("review-form").addEventListener("input", event => {
+          // Proposal radios have their own Odin transition on change. Retaining
+          // the old form here would uncheck the new radio before that event.
+          if (event.target.classList.contains("proposal-option")) return;
           if (record) { clearErrors(); retainForm("edit", event.target.id); }
         });
         $("decision").onchange = () => retainForm("outcome");

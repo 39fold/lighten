@@ -9,7 +9,7 @@
   result.id = 'browser-result'; result.dataset.status = 'running';
   result.setAttribute('role', 'status'); document.body.prepend(result);
   const findings = [], C = LightenCore, dictionary = LightenAssets.dictionary;
-  const harnessRevision = '2026-12-11.1';
+  const harnessRevision = '2026-12-11.2';
   const report = {
     schema: 'lighten-browser-report/1', startedAt: new Date().toISOString(),
     harnessRevision,
@@ -24,7 +24,10 @@
   const event = () => ({ preventDefault() {} });
   const click = async id => { assert(!$(id).disabled, id + ' is disabled'); await $(id).onclick(event()); };
   const submit = (id, submitter) => $(id).onsubmit({ ...event(), submitter: submitter ? $(submitter) : null });
-  const progress = stage => { report.functional.activeStage = stage; renderResult('RUNNING: ' + stage); };
+  const progress = stage => {
+    report.functional.activeStage = stage; renderResult('RUNNING: ' + stage);
+    if (globalThis.LightenAutomatedCheck) console.info('LIGHTEN_BROWSER_STAGE:' + JSON.stringify(stage));
+  };
   const stage = async (name, action) => {
     progress(name);
     return withTimeout(Promise.resolve().then(action), name);
@@ -196,6 +199,16 @@
     assert(saved.captures[0].words.length > 0, 'OCR did not provide coordinates');
     assert(saved.candidates.every(candidate => new Set(candidate.captureIds).size === candidate.captureIds.length), 'Repeated source reference');
     assert(C.caseStats(saved).bytes === encoderLength(C.serializeJSON(saved)), 'Incorrect serialized byte budget');
+    const annotated = { ...saved, history: [...saved.history, {
+      action: 'synthetic_serialization_check', image: 'lighten-image:1',
+      note: 'Fictional — α 😀 "image":"lighten-image:1"', fraction: 0.125,
+    }] };
+    const annotatedJSON = C.serializeJSON(annotated);
+    const annotatedSaved = JSON.parse(annotatedJSON);
+    assert(C.caseStats(annotated).bytes === encoderLength(annotatedJSON) &&
+      Object.keys(annotated.history.at(-1)).every(key => annotatedSaved.history.at(-1)[key] === annotated.history.at(-1)[key]) &&
+      annotatedSaved.captures[0].image === saved.captures[0].image,
+      'Image transport changed history, Unicode, numeric encoding or serialized byte accounting');
     await click('reset');
     await $('restore').onchange({ target: { files: [new File([serialized], 'case.json', { type: 'application/json' })] } });
     assert($('error-summary').hidden, $('error-summary').textContent);
@@ -647,7 +660,8 @@
       await click('start-session');
       await withTimeout(readReady, 'automatic reading begins', 10000);
       await submit('review-form');
-      assert(approvals === 0 && /Open Review/.test($('error-summary').textContent), 'A hidden review form approved a field during collection');
+      assert(approvals === 0 && /Open Review/.test($('error-summary').textContent),
+        'Hidden review form: approvals=' + approvals + '; error=' + $('error-summary').textContent);
       const probeX = Math.floor(50 * fitted.width / canvas.width), probeY = Math.floor(50 * fitted.height / canvas.height);
       const probe = () => $('region-crop').getContext('2d').getImageData(probeX, probeY, 1, 1).data;
       ctx.fillStyle = 'red'; ctx.fillRect(30, 30, 60, 60);
@@ -660,7 +674,9 @@
       assert(/Reading automatically/.test($('reading-status').textContent), 'A full OCR queue interrupted automatic reading');
       assert(!$('go-review').disabled && !$('go-review-bottom').disabled, 'Review was unavailable during automatic OCR');
       await click('go-review-bottom');
-      assert($('review-panel').hidden && /Preparing review/.test($('review-action').textContent), 'Review opened before accepted work finished');
+      assert($('review-panel').hidden && /Finishing reads/.test($('review-action').textContent) &&
+        $('go-review').disabled && $('go-review-bottom').disabled,
+        'Review opened or its request controls remained available before accepted work finished');
       releaseRead();
       await until(() => !$('review-panel').hidden, 65000);
       assert(readCalls === 3, 'Review did not drain all three accepted reads');
@@ -694,10 +710,14 @@
       assert(!$('proposal-rows').querySelector('.proposal-option:checked') && $('field-warnings').textContent,
         'Conflicting document values were silently preselected or lost their warnings');
       $('reviewer').value = 'SR'; chooseProposal('65.2 kg');
+      assert($('value').value === '65.2 kg' && $('decision').value === 'accepted' &&
+        $('proposal-rows').querySelector('.proposal-option:checked') && approvals === 0,
+        'Selecting a conflicting proposal lost its radio choice or skipped the unapproved draft');
       await click('export-csv');
       assert(approvals === 0 && !(await downloads.at(-1).text()).includes('"accepted","65.2 kg"'), 'A suggestion bypassed explicit approval');
       await submit('review-form');
-      assert(approvals === 1 && $('field-state').textContent === 'Confirmed', 'Explicit approval did not confirm the field');
+      assert(approvals === 1 && $('field-state').textContent === 'Confirmed',
+        'Explicit approval: count=' + approvals + '; state=' + $('field-state').textContent + '; error=' + $('error-summary').textContent);
       await click('export-csv');
       assert((await downloads.at(-1).text()).includes('"accepted","65.2 kg"'), 'Approved value was not available for manual export');
       await click('add-more'); await click('change-document');
@@ -843,7 +863,11 @@
       await click('save-session');
       const saved = await approvedFile.getFile();
       await click('reset'); await $('restore').onchange({ target: { files: [saved] } });
-      assert(!$('review-panel').hidden && $('field-state').textContent === 'Confirmed', 'File reopen lost the approved decision or failed to enter Review');
+      assert(!$('review-panel').hidden && $('error-summary').hidden,
+        'File reopen failed to enter Review: ' + $('error-summary').textContent);
+      // Reopening prioritizes unfinished fields; inspect the approved field explicitly.
+      openField('Review 2.03 Weight');
+      assert($('field-state').textContent === 'Confirmed', 'File reopen lost the approved decision');
       await click('reset');
     } finally {
       window.showSaveFilePicker = originalPicker; C.workflow = originalFileApproval;
@@ -988,6 +1012,9 @@
     report.functional.status = result.dataset.status;
     report.functional.finishedAt = new Date().toISOString();
     publish();
+    if (globalThis.LightenAutomatedCheck) {
+      console.info('LIGHTEN_BROWSER_REPORT:' + encodeReport(report) + ':END');
+    }
   }
   installMeasurements();
 
