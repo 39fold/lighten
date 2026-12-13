@@ -109,7 +109,7 @@ restore_json :: proc(serialized: string, dictionary: Dictionary, env: ^Environme
 	}
 	o, ok := source.(json.Object)
 	if !ok || value_string(o["schema"]) != SCHEMA || value_string(o["dictionaryHash"]) != dictionary.sha256 {
-		return {}, "Case version/dictionary does not match this app. Prototype v1 cases are not supported."
+		return {}, "Case format/dictionary does not match Lighten (lighten/2). Older formats are not supported."
 	}
 	if !has_strings(o, []string{"id", "created"}, 100) || !has_strings(o, []string{"reference"}, 120) || !has_strings(o, []string{"procedureDate"}, 10) {
 		return {}, "Invalid or oversized text."

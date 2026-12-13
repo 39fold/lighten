@@ -27,6 +27,26 @@ model_fixture :: proc(env: ^E.Environment) -> (E.Record, E.Interpretation_Result
 	return r, result
 }
 
+@(test) retired_model_file_formats_fail_without_changing_current_work :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, result := model_fixture(&env)
+	before := E.encode(r)
+	request, request_err := E.interpretation_request(r)
+	testing.expect_value(t, request_err, "")
+	request.schema = "unsupported-interpretation-request/1"
+	_, legacy_request := E.interpretation_parse_request(E.encode(request), dictionary())
+	testing.expect(t, legacy_request != "")
+	result.schema = "unsupported-interpretation-result/1"
+	_, legacy_result := E.interpretation_import(r, E.encode(result), &env)
+	testing.expect(t, legacy_result != "")
+	testing.expect_value(t, E.encode(r), before)
+}
+
 @(test) interpretation_generated_dates_are_source_metadata_and_model_dates_are_rejected :: proc(t: ^testing.T) {
 	arena: mem.Dynamic_Arena
 	mem.dynamic_arena_init(&arena)

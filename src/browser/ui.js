@@ -1241,7 +1241,7 @@
           if (record) failure("Close the current case before opening another.");
           setBusy(true);
           try {
-            const archived = file.name?.endsWith(".lighten.evidence") ||
+            const archived = file.name?.endsWith(".evidence") ||
               (file.slice && (await file.slice(0, 64).text()).startsWith('{"schema":"lighten-evidence/1"'));
             if (!archived && file.size > 180000000) failure("Case file exceeds 180 MB.", "restore");
             let restored;

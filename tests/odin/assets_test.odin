@@ -59,10 +59,13 @@ read_text :: proc(path: string) -> string {
 	prefix := "globalThis.LightenAssets = "
 	start := strings.index(html, prefix)+len(prefix)
 	end := strings.index(html[start:], ";\n</script>")
-	assets: struct {build, engineWasm: string, dictionary: E.Dictionary}
+	assets: struct {build, engineWasm, workerSource: string, dictionary: E.Dictionary}
 	err := json.unmarshal_string(html[start:start+end], &assets, .JSON)
 	testing.expect(t, err == nil)
 	testing.expect_value(t, assets.build, strings.trim_space(read_text("VERSION")))
+	testing.expect(t, strings.contains(assets.workerSource, "LightenOCRLanguage"))
+	testing.expect_value(t, string(hex.encode(hash.hash_string(.SHA256, assets.workerSource))),
+		string(hex.encode(hash.hash_string(.SHA256, read_text("src/vendor/ocr.worker.js")))))
 	bytes, decode_err := base64.decode(assets.engineWasm)
 	testing.expect(t, decode_err == nil)
 	testing.expect(t, len(bytes) > 8 && string(bytes[:8]) == "\x00asm\x01\x00\x00\x00")

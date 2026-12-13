@@ -1,3 +1,5 @@
+<img src="src/brand/mark.svg" width="112" height="88" alt="" />
+
 # Lighten
 
 ## TL;DR: download and use
@@ -149,4 +151,4 @@ terms.
 
 To release, push a `v<VERSION>` tag for a commit on `main`. CI publishes the tested
 `Lighten.html` and leaves an identical existing attachment unchanged. To release
-an existing tag, run **CI → Run workflow** on `main` with `release_tag` set to it.
+an existing Lighten tag, run **CI → Run workflow** on `main` with `release_tag` set to it.

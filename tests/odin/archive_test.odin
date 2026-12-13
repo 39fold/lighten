@@ -59,6 +59,7 @@ archive_replace :: proc(s, from, to: string) -> string {
 		archive_replace(text, `"bytes":100`, `"bytes":-1`),
 		archive_replace(text, `"bytes":100`, `"bytes":100.5`),
 		archive_replace(text, `"lightenCheckpoint":1`, `"lightenCheckpoint":0`),
+		archive_replace(text, `"lightenCheckpoint":1`, `"unsupportedCheckpoint":1`),
 		archive_replace(text, `"offset":200`, `"offset":201`),
 		archive_replace(text, digest, "bad"),
 		`{}`, `null`,
@@ -86,11 +87,16 @@ archive_replace :: proc(s, from, to: string) -> string {
 	result, err := E.archive_manifest(manifest, E.source_hash(manifest), header, 400)
 	testing.expect_value(t, err, "")
 	testing.expect_value(t, len(result.sources), 1)
+	legacy_manifest := archive_replace(manifest, "lighten-evidence/1", "unsupported-evidence/1")
+	legacy_header := archive_replace(header, "lighten-evidence/1", "unsupported-evidence/1")
+	_, legacy_err := E.archive_manifest(legacy_manifest, E.source_hash(legacy_manifest), legacy_header, 400)
+	testing.expect(t, legacy_err != "")
 	_, corruption := E.archive_manifest(strings.concatenate({manifest, " "}), E.source_hash(manifest), header, 400)
 	testing.expect(t, corruption != "")
 	for invalid in ([]string{
 		archive_replace(manifest, `"caseId":"fictional-a"`, `"caseId":"fictional-b"`),
 		archive_replace(manifest, `"id":"fictional-a"`, `"id":"fictional-b"`),
+		archive_replace(manifest, `"schema":"lighten/2"`, `"schema":"unsupported-case/2"`),
 		archive_replace(manifest, `"offset":100`, `"offset":1`),
 		archive_replace(manifest, `"bytes":200`, `"bytes":301`),
 		archive_replace(manifest, `"offset":100`, `"offset":100.1`),

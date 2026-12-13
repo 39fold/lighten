@@ -120,7 +120,8 @@ compile_wasm :: proc() {
 render_app :: proc() -> string {
 	verify_vendor()
 	dict := dictionary()
-	assets := struct {build: string, dictionary: E.Dictionary, workerSource, engineWasm: string}{project_version(), dict, read("src/vendor/ocr.worker.js"), base64.encode(transmute([]byte)read(".build/engine.wasm"))}
+	worker_source := read("src/vendor/ocr.worker.js")
+	assets := struct {build: string, dictionary: E.Dictionary, workerSource, engineWasm: string}{project_version(), dict, worker_source, base64.encode(transmute([]byte)read(".build/engine.wasm"))}
 	bundles := []struct {name, value: string}{
 		{"styles", read("src/styles.css")},
 		{"brand_mark", base64.encode(transmute([]byte)read("src/brand/mark.svg"))},

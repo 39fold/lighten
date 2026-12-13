@@ -588,6 +588,26 @@ set :: proc(v: json.Value, key: string, value: json.Value) {
 	}
 	testing.expect_value(t, E.encode(r), before)
 }
+@(test) retired_case_formats_fail_without_changing_current_work :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r := review(add(fresh(&env), &env), &env)
+	before := E.encode(r)
+	for schema in ([]string{"unsupported-case/1", "unsupported-case/2"}) {
+		value, parse_err := json.parse(before, .JSON)
+		testing.expect_value(t, parse_err, json.Error.None)
+		object := E.object(value)
+		object["schema"] = schema
+		_, err := E.restore_json(E.encode(object), dictionary(), &env)
+		testing.expect(t, strings.contains(err, "lighten/2"))
+		testing.expect_value(t, E.encode(r), before)
+	}
+}
+
 @(test) capture_limits_and_validation :: proc(t: ^testing.T) {
 	arena: mem.Dynamic_Arena
 	mem.dynamic_arena_init(&arena)
