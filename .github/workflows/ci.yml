@@ -164,8 +164,7 @@ jobs:
       group: release-${{ inputs.release_tag || github.ref_name }}
       cancel-in-progress: false
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      RELEASE_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
       TESTED_COMMIT: ${{ needs.checks.outputs.commit }}
     steps:
@@ -191,29 +190,62 @@ jobs:
 
       - name: Publish the verified HTML
         run: |
-          # Listing includes drafts and fails before any write if the API is unavailable.
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" > .release/releases.json
-          exists=$(jq -r -s --arg tag "$RELEASE_TAG" 'any(.[][]; .tag_name == $tag)' .release/releases.json)
-          if [[ "$exists" == false ]]; then
-            gh release create "$RELEASE_TAG" --verify-tag --draft \
-              --title "Lighten $RELEASE_TAG" \
-              --notes 'Download Lighten.html below and open it in desktop Chrome or Edge. Experimental demo.'
-          fi
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          request() {
+            curl --fail --silent --show-error --connect-timeout 10 --max-time 120 \
+              -H "Authorization: Bearer $RELEASE_TOKEN" -H 'X-GitHub-Api-Version: 2022-11-28' "$@"
+          }
+          # Listing includes drafts. HTTP/JSON failures stop before any write.
+          page=1
+          while :; do
+            request -H 'Accept: application/vnd.github+json' \
+              "$api/releases?per_page=100&page=$page" -o .release/releases.json
+            jq -e 'type == "array"' .release/releases.json > /dev/null
+            jq --arg tag "$RELEASE_TAG" '[.[] | select(.tag_name == $tag)]' \
+              .release/releases.json > .release/matching.json
+            count=$(jq 'length' .release/matching.json)
+            if [[ "$count" != 0 ]]; then
+              test "$count" = 1
+              jq '.[0]' .release/matching.json > .release/release.json
+              break
+            fi
+            if [[ "$(jq 'length' .release/releases.json)" -lt 100 ]]; then
+              jq -n --arg tag "$RELEASE_TAG" --arg sha "$TESTED_COMMIT" \
+                '{tag_name: $tag, target_commitish: $sha, name: ("Lighten " + $tag),
+                  body: "Download Lighten.html below and open it in desktop Chrome or Edge. Experimental demo.",
+                  draft: true}' > .release/request.json
+              request -X POST -H 'Content-Type: application/json' \
+                --data-binary @.release/request.json "$api/releases" -o .release/release.json
+              break
+            fi
+            page=$((page + 1))
+          done
 
-          count=$(gh release view "$RELEASE_TAG" --json assets --jq '[.assets[] | select(.name == "Lighten.html")] | length')
+          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and (.draft | type == "boolean")' \
+            .release/release.json > /dev/null
+          id=$(jq -er '.id | select(type == "number" and . > 0)' .release/release.json)
+          draft=$(jq -er '.draft | tostring' .release/release.json)
+          count=$(jq '[.assets[] | select(.name == "Lighten.html")] | length' .release/release.json)
           if [[ "$count" == 0 ]]; then
-            gh release upload "$RELEASE_TAG" .release/Lighten.html
+            upload_url=$(jq -er '.upload_url | split("{")[0]' .release/release.json)
+            request -H 'Content-Type: text/html' --data-binary @.release/Lighten.html \
+              "$upload_url?name=Lighten.html" -o .release/asset.json
           else
             test "$count" = 1
+            jq '.assets[] | select(.name == "Lighten.html")' .release/release.json > .release/asset.json
           fi
-          gh release download "$RELEASE_TAG" --pattern Lighten.html --dir .release/downloaded
-          if ! cmp .release/Lighten.html .release/downloaded/Lighten.html; then
+          jq -e '.name == "Lighten.html" and .state == "uploaded"' .release/asset.json > /dev/null
+          asset_url=$(jq -er .url .release/asset.json)
+          request --location -H 'Accept: application/octet-stream' "$asset_url" -o .release/downloaded.html
+          if ! cmp .release/Lighten.html .release/downloaded.html; then
             echo '::error::This version has a different Lighten.html attached. Use a new VERSION and tag.'
             exit 1
           fi
-          draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)
           if [[ "$draft" == true ]]; then
-            gh release edit "$RELEASE_TAG" --draft=false
+            request -X PATCH -H 'Content-Type: application/json' --data-binary '{"draft":false}' \
+              "$api/releases/$id" -o .release/published.json
+            jq -e --arg tag "$RELEASE_TAG" '.draft == false and .tag_name == $tag' \
+              .release/published.json > /dev/null
           fi
           printf 'Download Lighten.html: %s/%s/releases/download/%s/Lighten.html\n' \
-            "$GITHUB_SERVER_URL" "$GH_REPO" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
