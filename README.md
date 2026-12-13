@@ -146,3 +146,7 @@ Open a pull request with the change, a synthetic example and the checks you ran.
 Keep processing local and preserve explicit reviewer approval. The project uses
 the [MIT licence](LICENSE); embedded third-party licences retain their own
 terms.
+
+To release, push a `v<VERSION>` tag for a commit on `main`. CI publishes the tested
+`Lighten.html` and leaves an identical existing attachment unchanged. To release
+an existing tag, run **CI → Run workflow** on `main` with `release_tag` set to it.
