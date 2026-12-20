@@ -6,7 +6,8 @@ import "core:strings"
 
 INTERPRETATION_REQUEST :: "lighten-interpretation-request/1"
 INTERPRETATION_RESULT :: "lighten-interpretation-result/1"
-MAX_INTERPRETATION_INPUT :: 16_000
+MAX_INTERPRETATION_INPUT :: 128_000
+MAX_MODEL_BATCH :: 16_000
 MAX_INTERPRETATION_RESULT :: 256_000
 MODEL_NOTE :: "Local model interpretation; verify every claim. Request: "
 TEMPORAL_STATES :: []string{"absent", "suspected", "confirmed", "historical", "planned", "unclear", "conflicting"}
@@ -38,6 +39,13 @@ Interpretation_View :: struct {model, requestId, proposalId: string, stale, canP
 interpretation_source :: proc(capture: Capture) -> Interpretation_Source {
 	return {capture.id, capture.documentId, capture.documentDate, capture.relation, capture.text}
 }
+
+interpretation_fields :: proc(fields: []Field) -> []Interpretation_Field {
+	result := make([]Interpretation_Field, len(fields))
+	for field, i in fields {result[i] = {field.field, field.name}}
+	return result
+}
+
 interpretation_hashes :: proc(sources: []Interpretation_Source) -> []Interpretation_Hash {
 	result := make([]Interpretation_Hash, len(sources))
 	for source, i in sources {result[i] = {source.captureId, source_hash(encode(source))}}
@@ -53,11 +61,17 @@ interpretation_current_id :: proc(record: Record) -> string {
 }
 interpretation_request :: proc(record: Record) -> (Interpretation_Request, string) {
 	if record.id == "" || len(record.captures) == 0 {return {}, "Collect source text before requesting interpretation."}
-	request := Interpretation_Request{schema = INTERPRETATION_REQUEST, caseId = record.id, dictionaryHash = record.dictionaryHash, procedureDate = record.procedureDate}
-	for field in record.fields {request.fields = add(request.fields, Interpretation_Field{field.field, field.name})}
-	for capture in record.captures {request.sources = add(request.sources, interpretation_source(capture))}
-	request.requestId = interpretation_current_id(record)
-	if len(encode(request)) > MAX_INTERPRETATION_INPUT {return {}, "The complete text exceeds the 16 KB interpretation budget. Use a smaller synthetic case; no text was truncated."}
+	request := Interpretation_Request{
+		schema = INTERPRETATION_REQUEST,
+		caseId = record.id,
+		dictionaryHash = record.dictionaryHash,
+		procedureDate = record.procedureDate,
+		fields = interpretation_fields(record.fields),
+		sources = make([]Interpretation_Source, len(record.captures)),
+	}
+	for capture, i in record.captures {request.sources[i] = interpretation_source(capture)}
+	request.requestId = interpretation_id(record.id, record.dictionaryHash, record.procedureDate, interpretation_hashes(request.sources))
+	if _, problem := interpretation_batches(request); problem != "" {return {},problem}
 	return request, ""
 }
 
@@ -101,20 +115,18 @@ interpretation_result_problem :: proc(record: Record, result: Interpretation_Res
 		return "Invalid model result identity, provenance or size."
 	}
 	seen := make(map[string]bool)
-	sources: []Interpretation_Source
-	for entry in result.sourceHashes {
+	sources := make([]Interpretation_Source, len(result.sourceHashes))
+	for entry, i in result.sourceHashes {
 		index := capture_index(record, entry.captureId)
 		if index < 0 || seen[entry.captureId] {return "Model result refers to missing or duplicate sources."}
 		seen[entry.captureId] = true
 		source := interpretation_source(record.captures[index])
 		if source_hash(encode(source)) != entry.sha256 {return "Model source text or document context has changed."}
-		sources = add(sources, source)
+		sources[i] = source
 	}
 	if result.requestId != interpretation_id(result.caseId, result.dictionaryHash, result.procedureDate, result.sourceHashes) {return "Model request checksum does not match."}
 	if current && result.requestId != interpretation_current_id(record) {return "This interpretation is stale. Export and interpret the current collected text again."}
-	fields: []Interpretation_Field
-	for field in record.fields {fields = add(fields, Interpretation_Field{field.field, field.name})}
-	return interpretation_findings_problem(result.findings, sources, fields)
+	return interpretation_findings_problem(result.findings, sources, interpretation_fields(record.fields))
 }
 
 exact_keys :: proc(value: json.Value, keys: []string) -> bool {

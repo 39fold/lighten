@@ -100,3 +100,25 @@ import "core:testing"
 		testing.expect_value(t, os.remove(path), nil)
 	}
 }
+
+@(test)
+checkpoint_requires_the_same_request_and_complete_response :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+
+	key := E.source_hash("fictional model and request")
+	body := `{"done":true}`
+	checksum := E.source_hash(strings.concatenate({key, body}))
+	saved := strings.concatenate({checksum, body})
+	raw, ok := checkpoint_response(saved, key)
+	testing.expect(t, ok && raw == body)
+	for broken in ([]string{"", checksum, saved[:len(saved)-1], strings.concatenate({saved, "!"})}) {
+		_, valid := checkpoint_response(broken, key)
+		testing.expect(t, !valid)
+	}
+	_, wrong_case := checkpoint_response(saved, E.source_hash("different request"))
+	testing.expect(t, !wrong_case)
+}

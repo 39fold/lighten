@@ -45,7 +45,7 @@ interpretation_output_schema :: proc() -> json.Value {
 }
 
 interpretation_parse_request :: proc(serialized: string, dict: Dictionary) -> (Interpretation_Request, string) {
-	if len(serialized) > MAX_INTERPRETATION_INPUT {return {}, "Model input exceeds 16 KB; no text will be truncated."}
+	if len(serialized) > MAX_INTERPRETATION_INPUT {return {}, "Model input exceeds 128 KB; no text will be truncated."}
 	value, parse_err := json.parse(serialized, .JSON)
 	keys := []string{"schema", "requestId", "caseId", "dictionaryHash", "procedureDate", "fields", "sources"}
 	if parse_err != .None || !exact_keys(value, keys) {return {}, "Invalid interpretation request."}
@@ -53,7 +53,8 @@ interpretation_parse_request :: proc(serialized: string, dict: Dictionary) -> (I
 	if !has_strings(o, keys[:5], 160) {return {}, "Invalid request identity."}
 	fields, fields_ok := o["fields"].(json.Array)
 	sources, sources_ok := o["sources"].(json.Array)
-	if !fields_ok || !sources_ok || len(fields) != len(dictionary_fields(dict)) || len(sources) == 0 || len(sources) > MAX_ARCHIVE_CAPTURES {return {}, "Invalid model fields or sources."}
+	expected := dictionary_fields(dict)
+	if !fields_ok || !sources_ok || len(fields) != len(expected) || len(sources) == 0 || len(sources) > MAX_ARCHIVE_CAPTURES {return {}, "Invalid model fields or sources."}
 	for field in fields {
 		if !exact_keys(field, []string{"field", "name"}) || !has_strings(object(field), []string{"field", "name"}, 160) {return {}, "Invalid model field specification."}
 	}
@@ -63,7 +64,7 @@ interpretation_parse_request :: proc(serialized: string, dict: Dictionary) -> (I
 	}
 	request: Interpretation_Request
 	if json.unmarshal_string(serialized, &request, .JSON) != nil || request.schema != INTERPRETATION_REQUEST || request.caseId == "" || request.dictionaryHash != dict.sha256 || !valid_date(request.procedureDate) {return {}, "Model request version/dictionary/identity does not match."}
-	for field, i in dictionary_fields(dict) {if request.fields[i] != (Interpretation_Field{field.field, field.name}) {return {}, "Model request fields differ from the supplied dictionary."}}
+	for field, i in expected {if request.fields[i] != (Interpretation_Field{field.field, field.name}) {return {}, "Model request fields differ from the supplied dictionary."}}
 	seen := make(map[string]bool)
 	for source in request.sources {
 		if source.captureId == "" || !valid_text(source.captureId, 100) || seen[source.captureId] || trim(source.text) == "" ||
@@ -88,19 +89,20 @@ interpretation_ground_output :: proc(value: json.Value, sources: []Interpretatio
 	if !interpretation_findings_shape(value, true) {return nil, "Model output does not match the required JSON schema."}
 	generated: []Model_Finding
 	if json.unmarshal_string(encode(value), &generated, .JSON) != nil {return nil, "Invalid model findings."}
-	findings: []Interpretation_Finding
-	for item in generated {
+	findings := make([]Interpretation_Finding, len(generated))
+	for item, i in generated {
 		if trim(item.resolved_finding) == "" || len(item.evidence) == 0 {return nil, "Omit unsupported model rows; each proposed finding requires quoted evidence."}
 		finding := Interpretation_Finding{field = item.field, resolved_finding = item.resolved_finding, code = item.code,
 			decision_rationale = item.decision_rationale, updated_running_state = item.updated_running_state, needs_human_review = item.needs_human_review}
-		for quote in item.evidence {
+		finding.evidence = make([]Interpretation_Evidence, len(item.evidence))
+		for quote, j in item.evidence {
 			index := -1
-			for source, i in sources {if source.captureId == quote.captureId {index = i; break}}
+			for source, k in sources {if source.captureId == quote.captureId {index = k; break}}
 			if index < 0 {return nil, "Model evidence refers to a foreign source."}
 			date := sources[index].documentDate
-			finding.evidence = add(finding.evidence, Interpretation_Evidence{quote.captureId, quote.supporting_snippet, date, "document" if date != "" else "unknown", quote.temporal_state})
+			finding.evidence[j] = {quote.captureId, quote.supporting_snippet, date, "document" if date != "" else "unknown", quote.temporal_state}
 		}
-		findings = add(findings, finding)
+		findings[i] = finding
 	}
 	if problem := interpretation_findings_problem(findings, sources, fields); problem != "" {return nil, problem}
 	return findings, ""
