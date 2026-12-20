@@ -8,7 +8,7 @@
           document.documentElement.dataset.theme = theme.value === "light" ? "light" : "dark";
         };
         if (globalThis.LightenBootError) {
-          const summary = document.getElementById("error-summary");
+          const summary = document.getElementById("ws-error");
           summary.textContent = globalThis.LightenBootError;
           summary.hidden = false;
           for (const control of document.querySelectorAll("button,input,select,textarea"))
@@ -1931,6 +1931,10 @@
           await setPending(canvas.toDataURL("image/png"));
         });
         $("stop-sharing").onclick = stopSharing;
+        LightenWorkspace.mount({
+          pool: ocrPool, download, releaseStream,
+          auditActive: () => !!record || !!pendingImage || busy || !!stream || sharingPending || preparingImage || closingCase,
+        });
         addEventListener("beforeunload", (event) => {
           if (
             record &&
@@ -1956,6 +1960,8 @@
           typeof structuredClone === "function" &&
           !!globalThis.crypto?.randomUUID;
         if (!compatible) {
+          $("ws-error").hidden = false;
+          $("ws-error").textContent = "Use a browser with WebAssembly and workers enabled.";
           $("quick-demo").disabled = true;
           $("demo-start").disabled = true;
           $("new-case").disabled = true;

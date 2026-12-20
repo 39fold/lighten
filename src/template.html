@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; connect-src http://127.0.0.1:11434/api/status http://127.0.0.1:11434/api/tags http://127.0.0.1:11434/api/show http://127.0.0.1:11434/api/chat; base-uri 'none'; form-action 'none'"
     />
     <title>Lighten · Read, find and understand</title>
     <style>
@@ -30,12 +30,229 @@
       </div>
       <div class="privacy"><strong>Offline OCR</strong><span>Optional local AI</span></div>
       <div class="reader-settings">
+        <label>Workflow<select id="app-mode" autocomplete="off"><option value="workspace">Document workspace</option><option value="audit">NCHDA example</option></select></label>
         <label class="theme-picker">Theme<select id="theme" autocomplete="off"><option value="dark" selected>Dark</option><option value="light">Light</option></select></label>
       </div>
     </header>
     <main id="main">
       <noscript><p class="error">Lighten needs JavaScript and WebAssembly enabled.</p></noscript>
-      <section id="audit-app" aria-label="NCHDA example workflow">
+      <section id="workspace-app" aria-label="Document workspace">
+        <nav class="reader-steps" aria-label="Document workflow">
+          <button id="ws-collect-step" aria-current="step" aria-controls="ws-collect"><span>1</span>Collect</button>
+          <button id="ws-explore-step" aria-controls="ws-sources" disabled><span>2</span>Explore</button>
+          <button id="ws-ask-step" aria-controls="ws-ai" disabled><span>3</span>Ask</button>
+        </nav>
+        <div id="ws-management" hidden>
+          <div class="workspace-toolbar">
+            <label class="workspace-name"><span class="sr-only">Workspace name</span><input id="ws-title" autocomplete="off" value="Untitled workspace" maxlength="120" /></label>
+            <span id="ws-capacity" class="muted"></span>
+            <button id="ws-save" class="primary">Save workspace</button>
+            <button id="ws-export">Export text</button>
+            <button id="ws-new">New workspace</button>
+          </div>
+          <label id="ws-saved-row" hidden><input id="ws-saved" type="checkbox" autocomplete="off" /> I checked that the workspace finished downloading.</label>
+        </div>
+        <div id="ws-live" class="workspace-toolbar" hidden>
+          <strong id="ws-session-status" role="status"></strong>
+          <button id="ws-pause">Pause reading</button>
+          <button id="ws-resume">Resume reading</button>
+          <button id="ws-stop">Stop sharing</button>
+        </div>
+        <details id="ws-gaps" class="card" hidden><summary>Collection gaps — revisit these views</summary><ul id="ws-gap-list"></ul></details>
+        <div id="ws-global-error"><p id="ws-error" class="error" role="alert" tabindex="-1" hidden></p></div>
+        <section id="ws-collect" aria-labelledby="ws-heading">
+          <div id="ws-start" class="reader-start">
+            <div class="card reader-intro">
+              <h2 id="ws-heading" tabindex="-1">Read text from your screen</h2>
+              <p>Paste a screenshot here, choose an image or share a window as you scroll.</p>
+              <div class="workspace-toolbar">
+                <label class="file-button primary">Choose screenshot<input id="ws-file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+                <button id="ws-share">Share a window</button>
+                <button id="ws-stop-picker" hidden>Cancel sharing request</button>
+              </div>
+              <p class="muted">Check the preview before reading. OCR runs in this browser.</p>
+              <label class="file-button reader-open">Open saved workspace<input id="ws-open" type="file" accept=".json,application/json" /></label>
+            </div>
+            <div id="ws-demo-card" class="card reader-sample">
+              <svg aria-hidden="true" viewBox="0 0 116 80" width="116" height="80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <g transform="rotate(-12 52 39)"><rect x="14" y="9" width="62" height="56" rx="5" fill="var(--bg)"/><path d="M23 22h25M23 32h42M23 42h30M23 52h41"/></g>
+                <rect x="37" y="12" width="64" height="57" rx="5" fill="var(--surface)"/><path d="M48 25h28M48 35h42M48 45h17M48 55h14"/>
+                <circle cx="84" cy="53" r="12" fill="var(--soft)"/><path d="m93 62 12 12" stroke-width="5"/>
+              </svg>
+              <p class="eyebrow">FICTIONAL DEMO</p>
+              <h3>Patient A · What actually happened?</h3>
+              <p>Follow three years of cardiac care. Sort out conflicting notes and check your timeline against the originals, with or without AI.</p>
+              <button id="ws-demo">Read 12 fictional records</button>
+              <button id="ws-cancel-demo" hidden>Stop demo</button>
+            </div>
+          </div>
+          <p id="ws-notice" role="status" aria-live="polite"></p>
+        <section id="ws-collection" class="card" hidden aria-label="Capture preview">
+          <h2 id="ws-preview-heading" tabindex="-1">Check the area to read</h2>
+          <p id="ws-quality" class="muted"></p>
+          <canvas id="ws-preview" aria-label="View proposed for OCR"></canvas>
+          <video id="ws-video" muted playsinline hidden></video>
+          <div class="row">
+            <label>Document name<input id="ws-document" value="Document 1" maxlength="160" /></label>
+            <label>Document date (optional)<input id="ws-date" type="date" /></label>
+          </div>
+          <details id="ws-crop-options"><summary>Adjust captured area</summary>
+            <p class="muted">Coordinates refer to the original selected image/window. Keep headings and context; exclude unrelated content.</p>
+            <div class="row crop-controls">
+              <label>Left<input id="ws-x" type="number" min="0" value="0" /></label>
+              <label>Top<input id="ws-y" type="number" min="0" value="0" /></label>
+              <label>Width<input id="ws-width" type="number" min="1" /></label>
+              <label>Height<input id="ws-height" type="number" min="1" /></label>
+            </div><button id="ws-crop" type="button">Apply area</button>
+          </details>
+          <div id="ws-read-error"></div>
+          <div class="workspace-toolbar">
+            <button id="ws-read" type="button" class="primary">Read this view</button>
+            <button id="ws-cancel-read" type="button" hidden>Cancel read</button>
+            <button id="ws-discard" type="button">Discard preview</button>
+          </div>
+          <section id="ws-sharing" hidden>
+            <label class="check"><input id="ws-confirm" type="checkbox" /><span>I checked the document name and the area to collect.</span></label>
+          <div class="workspace-toolbar">
+              <button id="ws-auto" type="button">Read as I scroll</button>
+              <button id="ws-document-change" type="button">Change document</button>
+            </div>
+            <p class="muted">Scroll slowly with this companion window visible. OCR may lag; pauses and skipped views appear below. Sharing alone does not start OCR.</p>
+          </section>
+        </section>
+        </section>
+        <section id="ws-sources" hidden aria-labelledby="ws-sources-heading">
+          <section id="ws-challenge" aria-labelledby="ws-challenge-heading" hidden>
+            <h3 id="ws-challenge-heading" tabindex="-1">Patient A · Which procedure went ahead?</h3>
+            <p>These 12 fictional records are out of order. Compare the booking letter with the ward and operation notes. Which weight belongs on the admission form?</p>
+            <div class="workspace-toolbar">
+              <button id="ws-find-closure" type="button">Find “closure”</button>
+              <button id="ws-find-weight" type="button">Find “weight”</button>
+              <button id="ws-demo-question" type="button">Prepare a question about all 12 records</button>
+            </div>
+            <details id="ws-demo-key">
+              <summary>Check your timeline against the fictional records</summary>
+              <p>Choose a document below to see its original image.</p>
+              <ol>
+                <li><strong>Jan–Feb 2023.</strong> Childhood wheeze had resolved. The echo ruled out the suspected ventricular septal defect and confirmed a 14 mm atrial septal defect.
+                  <div><button type="button" data-page>GP referral</button> <button type="button" data-page>Diagnostic echo</button></div></li>
+                <li><strong>Mar–May 2024.</strong> The team cancelled the device closure on 15 April. No catheter was inserted. The family agreed to surgery in May.
+                  <div><button type="button" data-page>Booking letter</button> <button type="button" data-page>Cath lab note</button> <button type="button" data-page>Joint team review</button></div></li>
+                <li><strong>16 Sep 2024.</strong> The repeat weight was <strong>42.6 kg</strong>. The first entry of 46.2 kg had two digits reversed. Height was 158 cm.
+                  <div><button type="button" data-page>Surgical admission</button> <button type="button" data-page>Admission correction</button></div></li>
+                <li><strong>17–21 Sep 2024.</strong> Surgical patch closure took place on <strong>17 September</strong>. Oxygen stopped on 19 September. Discharge was on 21 September. The letter is dated 25 September.
+                  <div><button type="button" data-page>Operation note</button> <button type="button" data-page>Ward round</button> <button type="button" data-page>Discharge letter</button></div></li>
+                <li><strong>Feb 2025–Jan 2026.</strong> The echo showed no residual shunt. In January 2026, palpitations prompted a request for monitoring. An arrhythmia remains unconfirmed.
+                  <div><button type="button" data-page>Follow-up echo</button> <button type="button" data-page>Cardiology follow-up</button></div></li>
+              </ol>
+            </details>
+          </section>
+          <div class="reader-grid">
+            <div class="card reader-index">
+              <h2 id="ws-sources-heading" tabindex="-1">Your sources</h2>
+              <label>Find text or a document<input id="ws-query" type="search" maxlength="200" placeholder="Search all views" /></label>
+              <p id="ws-search-status" role="status" class="muted"></p>
+              <div class="workspace-toolbar compact">
+                <button id="ws-select-all">Select all</button>
+                <button id="ws-select-matches" hidden>Select matches</button>
+                <button id="ws-select-none">Clear</button>
+              </div>
+              <p id="ws-selection" class="muted" aria-live="polite"></p>
+              <button id="ws-ask-selected" class="primary" disabled>Ask about selected views</button>
+              <ul id="ws-source-list" class="workspace-sources"></ul>
+            </div>
+            <section class="card reader-detail" id="ws-source-view" hidden>
+              <div class="workspace-toolbar">
+                <h3 id="ws-source-heading" tabindex="-1"></h3>
+                <button id="ws-latest" hidden>View latest</button>
+              </div>
+              <p id="ws-source-quality" class="muted"></p>
+              <div class="workspace-compare">
+                <div><h4>Original image</h4>
+                  <button id="ws-image-link"><img id="ws-image" alt="Retained source view" /><span>Enlarge original</span></button>
+                </div>
+                <div><h4>Extracted text</h4><pre id="ws-text" tabindex="0"></pre></div>
+              </div>
+              <p class="muted">Check numbers, dates and words such as “not” against the image. Tables and handwriting need manual review.</p>
+              <button id="ws-use-view">Ask about this view only</button>
+            </section>
+          </div>
+        </section>
+        <section id="ws-ai" hidden aria-labelledby="ws-ai-heading">
+          <p id="ws-ask-note" hidden></p>
+          <div class="reader-ask">
+            <section class="card reader-task">
+              <h2 id="ws-ai-heading" tabindex="-1">Ask about your documents</h2>
+              <label>What would you like to do?<select id="ws-task" autocomplete="off"><option value="summary">Summarise the selected views</option><option value="key_points">Distil key points</option><option value="question">Answer a question</option></select></label>
+              <label id="ws-question-label" hidden>Your question<textarea id="ws-question" maxlength="2000" rows="5" placeholder="What changed between the two reports?"></textarea></label>
+              <h3>Sources for this task</h3>
+              <p id="ws-ai-scope"></p>
+              <ul id="ws-included"></ul>
+              <div class="workspace-toolbar compact">
+                <button id="ws-ask-all">Use all views</button>
+                <button id="ws-edit-selection">Choose in Explore</button>
+                <button id="ws-ask-clear">Clear selection</button>
+              </div>
+              <details id="ws-preview-text"><summary>Preview selected text</summary><pre id="ws-payload"></pre></details>
+            </section>
+            <section class="card reader-model" id="ws-service" hidden>
+              <h3>Local Ollama</h3>
+              <p id="ws-transfer">Connect checks models at <code>127.0.0.1:11434</code>. Run sends your task, question, selected text, source details and gap count. Images stay here.</p>
+              <details id="ws-setup"><summary>Local setup and privacy</summary>
+                <p>Use an approved Ollama service with an installed text model and cloud features disabled (<code>OLLAMA_NO_CLOUD=1</code>). Restart Ollama after changing settings. A loopback SSH tunnel can lead to another computer. Check where your service runs.</p>
+                <p>If local files are blocked, open this HTML from an approved loopback web server or use manual chat below. Avoid wildcard or null origin permissions.</p>
+              </details>
+              <div id="ws-direct">
+                <label class="check"><input id="ws-ai-consent" autocomplete="off" type="checkbox" /><span>I authorise requests to my approved local Ollama service.</span></label>
+                <div id="ws-connect-error"></div>
+                <button id="ws-connect" class="primary" disabled>Connect to Ollama</button>
+                <button id="ws-disconnect" hidden>Disconnect</button>
+                <div id="ws-model-options" hidden>
+                  <label>Installed model<select id="ws-model" disabled><option value="">Connect first</option></select></label>
+                  <p id="ws-model-status" role="status" class="muted"></p>
+                  <details id="ws-advanced"><summary>Advanced · context and reply limits</summary>
+                    <label>Context window<select id="ws-context" autocomplete="off">
+                      <option value="0" selected>Auto</option>
+                      <option value="32768">32K</option><option value="65536">64K</option>
+                      <option value="131072">128K</option><option value="262144">256K</option>
+                    </select></label>
+                    <label>Maximum reply<select id="ws-reply-limit" autocomplete="off">
+                      <option value="0" selected>Auto</option>
+                      <option value="16384">16K</option><option value="32768">32K</option>
+                    </select></label>
+                    <p class="muted">The context includes your sources, instructions and reply. Auto sizes it to fit. Larger windows need more memory on the computer running Ollama.</p>
+                  </details>
+                  <p id="ws-fit" role="status"></p>
+                  <p id="ws-run-scope"></p>
+                  <div id="ws-run-error"></div>
+                  <button id="ws-run" class="primary" disabled>Run on selected sources</button>
+                </div>
+                <button id="ws-cancel-ai" hidden>Cancel AI task</button>
+                <p id="ws-ai-status" role="status"></p>
+              </div>
+          <details id="ws-manual">
+            <summary id="ws-manual-label">Use manual chat without connecting</summary>
+            <p>Prepare a prompt, then paste it into a fresh chat with a locally installed model with cloud features disabled. Disable tools. Use fictional text only. Your clipboard and chat may keep a copy.</p>
+            <p id="ws-manual-scope"></p>
+            <div id="ws-prepare-error"></div>
+            <button id="ws-prepare" type="button">Prepare local prompt</button>
+            <div id="ws-handoff" hidden>
+              <label>Prompt for your local chat<textarea id="ws-prompt" readonly rows="6"></textarea></label>
+              <button id="ws-select-prompt" type="button">Select prompt to copy</button>
+              <label>Paste the JSON reply only<textarea id="ws-reply" autocomplete="off" maxlength="256000" rows="5"></textarea></label>
+              <div id="ws-import-error"></div>
+              <button id="ws-import" type="button">Check reply and show draft</button>
+              <button id="ws-discard-prompt" type="button">Cancel prompt</button>
+              <p class="muted">Lighten checks source references and exact quotes. It cannot verify the model or where you ran it.</p>
+            </div>
+          </details>
+            </section>
+          </div>
+        <section id="ws-answers-panel" class="card" hidden><h3 id="ws-answers-heading" tabindex="-1">AI drafts and sources</h3><div id="ws-answers"></div></section>
+        </section>
+        <p class="muted reader-footnote">Use fictional material only. Check OCR and AI against the originals. Work stays in memory until you save it. Downloads are unencrypted.</p>
+      </section>
+      <section id="audit-app" hidden aria-label="NCHDA example workflow">
       <p class="pilot-note"><strong>Synthetic-data proof of concept.</strong> Not validated for clinical use or real patient/personal data.</p>
       <nav class="steps" aria-label="Workflow">
         <button id="step-open" aria-current="step">
@@ -578,7 +795,9 @@
           <summary>Privacy, compatibility and audit scope</summary>
           <p>
             Images and extracted text are processed inside this browser. This
-            audit workflow makes no model connections. Your case is kept in page memory until you
+            audit workflow makes no model connections. The general workspace
+            can send selected text to your explicitly authorised loopback Ollama
+            service. Neither workflow uses analytics or telemetry. Your case is kept in page memory until you
             download a file. Downloads and the clipboard are managed by your
             browser and operating system.
           </p>
@@ -1129,6 +1348,24 @@ ZLIBJS-LICENSE.txt
         <pre>{{odin_license}}</pre>
       </details>
     </main>
+    <dialog id="ws-citation" aria-labelledby="ws-citation-heading">
+      <form method="dialog"><button autofocus>Back to draft</button></form>
+      <h2 id="ws-citation-heading"></h2>
+      <h3>Draft claim</h3>
+      <p id="ws-claim"></p>
+      <blockquote id="ws-quote"></blockquote>
+      <p id="ws-occurrences" role="status"></p>
+      <button id="ws-next-match">Next occurrence</button>
+      <div class="workspace-compare">
+        <button id="ws-cited-link"><img id="ws-cited-image" alt="Cited source" /><span>Enlarge original</span></button>
+        <pre id="ws-cited-text" tabindex="0"></pre>
+      </div>
+    </dialog>
+    <dialog id="ws-zoom" aria-labelledby="ws-zoom-heading">
+      <form method="dialog"><button autofocus>Close image</button></form>
+      <h2 id="ws-zoom-heading"></h2>
+      <div id="ws-pan" tabindex="0" role="region" aria-label="Full size source image. Use arrow keys to pan."><img alt="Full size retained view" /></div>
+    </dialog>
     <dialog id="source-dialog" aria-labelledby="source-heading">
       <button id="close-source">Close image</button>
       <h2 id="source-heading"></h2>

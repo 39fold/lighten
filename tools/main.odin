@@ -132,7 +132,7 @@ render_app :: proc() -> string {
 		{"library", inline(read("src/vendor/tesseract.bundle.js"))},
 		{"assets", strings.concatenate({"globalThis.LightenAssets = ", inline(E.encode(assets)), ";"})},
 		{"core", strings.concatenate({read("src/browser/sources.js"), "\n", read("src/browser/bridge.js"), "\n", read("src/browser/ocr.js")})},
-		{"ui", read("src/browser/ui.js")},
+		{"ui", strings.concatenate({read("src/browser/workspace.js"), "\n", read("src/browser/ui.js")})},
 		{"odin_license", replace(replace(replace(read("src/vendor/odin-LICENSE.txt"), "&", "&amp;"), "<", "&lt;"), ">", "&gt;")},
 	}
 	html := read("src/template.html")
