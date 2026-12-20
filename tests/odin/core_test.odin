@@ -785,3 +785,47 @@ set :: proc(v: json.Value, key: string, value: json.Value) {
 		testing.expect_value(t, assessment(string(text), &env), "audit_evidence")
 	}
 }
+
+@(test)
+ocr_skipped_box_does_not_move_a_later_word_to_an_earlier_passage :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+
+	data := E.OCR_Data{
+		text = "😀 First 64.2. Later 64.2.",
+		words = {{"64.2", {}}, {"64.2", {10, 30, 30, 40}}},
+	}
+	words := E.words_from_ocr(data, 100, 100)
+	testing.expect_value(t, len(words), 1)
+	if len(words) != 1 {return}
+	testing.expect_value(t, words[0].start, E.utf16_length("😀 First 64.2. Later "))
+	testing.expect_value(t, E.validate_words(words, data.text, 100, 100), "")
+
+	// A nested OCR response may omit the top-level words array.
+	line := E.OCR_Line{words = data.words}
+	paragraph := E.OCR_Paragraph{lines = {line}}
+	data.blocks = []E.OCR_Block{{paragraphs = {paragraph}}}
+	data.words = nil
+	testing.expect_value(t, E.encode(E.words_from_ocr(data, 100, 100)), E.encode(words))
+}
+
+@(test)
+word_validation_preserves_order_and_rejects_split_surrogates :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+
+	text := "A😀B"
+	box := E.Box{1, 2, 3, 4}
+	words := []E.Word{{"B", 3, 4, box}, {"A", 0, 1, box}, {"😀", 1, 3, box}}
+	testing.expect_value(t, E.validate_words(words, text, 100, 100), "")
+	for span in ([]E.Span{{-1, 1}, {1, 2}, {2, 3}, {1, 5}, {3, 1}}) {
+		words[2].start, words[2].end = span.start, span.end
+		testing.expect(t, E.validate_words(words, text, 100, 100) != "")
+	}
+}
