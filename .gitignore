@@ -47,20 +47,6 @@
 !/src/vendor/ocr.worker.js
 !/src/vendor/tesseract.bundle.js
 
-# Project documentation and recorded evaluation inputs/results.
-!/docs/
-!/docs/evaluation.md
-!/docs/ci.md
-!/docs/release-notes.md
-!/docs/core-evaluation.json
-!/docs/odin-architecture.md
-!/docs/ollama-interpretation.md
-!/docs/source-storage.md
-!/docs/laptop-checklist.csv
-!/docs/reviewer-trial.csv
-!/docs/millie-research.md
-!/docs/millie-feasibility.json
-
 # Fictional fixtures and the reproducible synthetic screenshot pack.
 !/tests/fixtures/
 !/tests/fixtures/records.html
