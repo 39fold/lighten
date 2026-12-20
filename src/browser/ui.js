@@ -1,11 +1,18 @@
 
       (function () {
         "use strict";
+        // Appearance is browser presentation, independent of case/WASM state.
+        const theme = document.getElementById("theme");
+        theme.value = "dark";
+        theme.onchange = () => {
+          document.documentElement.dataset.theme = theme.value === "light" ? "light" : "dark";
+        };
         if (globalThis.LightenBootError) {
           const summary = document.getElementById("error-summary");
           summary.textContent = globalThis.LightenBootError;
           summary.hidden = false;
-          for (const control of document.querySelectorAll("button,input,select,textarea")) control.disabled = true;
+          for (const control of document.querySelectorAll("button,input,select,textarea"))
+            if (control !== theme) control.disabled = true;
           summary.focus();
           return;
         }
@@ -31,6 +38,7 @@
           sampling = false, sourceCandidateId = "", caseGeneration = 0, formProblem = false,
           feedbackCaptureId = "", previousSourceId = "", nextSourceId = "";
         let previewTimer = null, previewInterrupted = false;
+        let sourceHits = [];
         let workflowState = C.workflowNew(), reviewView = null, viewRecord = null;
         let closingCase = false;
         let captureListLimit = 50, sourceLoadGeneration = 0, dialogLoadGeneration = 0;
@@ -138,9 +146,13 @@
           if (!record) failure("Open a case first.", "reference");
         }
         function workflowAction(action, args = {}) {
+          if (args.decision && reviewView?.editor.sizeLabel) {
+            args.hasSize = true;
+            args.size = { name: $("size-name").value, amount: $("size-amount").value };
+          }
           const result = C.workflow(record, workflowState, { action, ...args }, {
             busy, reading: session.state.mode === "reading", processing: session.state.processing,
-            pending: session.state.pending, formProblem,
+            pending: session.state.pending, formProblem, unreadImage: preparingImage || !!pendingImage,
           });
           workflowState = result.state;
           selected = workflowState.selected;
@@ -159,6 +171,9 @@
           return reviewView;
         }
         function focusResult(result) {
+          if (result.focus === "worklist") {
+            $("review-tools").open = true;
+          }
           if (result.focus) $(result.focus).focus();
           if (result.notice) notice(result.notice);
         }
@@ -181,16 +196,18 @@
         }
         function paintStep(focus = true) {
           clearErrors();
-          for (const name of ["open", "capture", "review"]) {
+          for (const name of ["open", "capture", "review", "finish"]) {
             $(name + "-panel").hidden = name !== step;
             if (name === step) $("step-" + name).setAttribute("aria-current", "step");
             else $("step-" + name).removeAttribute("aria-current");
           }
           $("active-case").hidden = !record;
-          $("step-open").disabled = !!record || busy;
-          $("step-capture").disabled = !record || busy;
-          $("step-review").disabled = !record || busy;
-          if (step === "review") renderReview();
+          $("downloads").hidden = step !== "review" && step !== "finish";
+          if (step === "finish") {
+            $("finish-actions").append($("downloads"));
+            renderFinish();
+          } else $("review-panel").append($("downloads"));
+          if (step === "review") { clearOCRFeedback(); renderReview(); }
           if (focus) $(step === "open" ? "case-heading" : step + "-heading").focus();
           syncSession();
         }
@@ -200,6 +217,7 @@
           catch (error) { if (error.pause) session.pause("Paused for review."); throw error; }
           if (result.pause) session.pause("Paused for review.");
           paintStep(focus);
+          if (result.notice) notice(result.notice);
         }
         function requestReview() {
           const result = workflowAction("request_review");
@@ -213,6 +231,17 @@
           if (result.navigated) { paintStep(); focusResult(result); }
         }
         function renderCase() {
+          $("case-map").hidden = !record;
+          const scope = record && C.scopeView(record);
+          $("demo-picker").hidden = !scope?.demo;
+          $("coverage").textContent = scope?.coverage || "";
+          $("scope-summary").textContent = scope?.summary || "";
+          $("timeline").replaceChildren(...(scope?.timeline || []).map(line => el("li",line)));
+          $("source-index").replaceChildren(...(scope?.views || []).map(view => {
+            const button = el("button",view.label);
+            button.onclick = guard(() => { sourceCandidateId = ""; openSource(view.id); });
+            return button;
+          }));
           $("case-info").textContent = record
             ? record.reference +
               " · Procedure " +
@@ -230,7 +259,7 @@
             : "";
           renderSaveState();
           renderCapacity();
-          renderLiveEvidence();
+          renderLiveEvidence(scope);
           $("captures").replaceChildren();
           const captures = record?.captures || [];
           $("more-captures").hidden = captures.length <= captureListLimit;
@@ -249,14 +278,14 @@
             $("captures").append(row);
           }
         }
-        function renderLiveEvidence() {
+        function renderLiveEvidence(scope = record && C.scopeView(record)) {
           const captures = record?.captures || [], candidates = record?.candidates || [];
           const latest = captures.at(-1);
           $("live-evidence").hidden = !stream && !latest;
           $("live-findings").replaceChildren();
           if (!record) { $("live-summary").textContent = ""; return; }
-          $("live-summary").textContent = `${captures.length} retained views · ${new Set(candidates.map(c => c.field)).size} fields with evidence. Nothing is sent to a database.`;
-          const matches = latest ? candidates.filter(c => c.captureIds.includes(latest.id)).slice(-6) : [];
+          $("live-summary").textContent = scope.liveSummary;
+          const matches = scope.latestCandidates.map(id => candidates.find(c => c.id === id));
           if (!matches.length) {
             $("live-findings").append(el("p", latest ? "No dictionary passages in the latest read. Its text and image remain available for review." : "Waiting for the first automatic read. The live preview updates independently of OCR.", "muted"));
           }
@@ -278,33 +307,67 @@
             article.append(tags, inspect); $("live-findings").append(article);
           }
         }
-        function renderTable() {
-          const view = currentReview();
-          $("record-rows").replaceChildren();
+        function renderFinish() {
+          const view = currentReview(), scope = C.scopeView(record);
+          $("finish-progress").textContent = view.progress;
+          $("finish-open").textContent = view.outstanding;
+          $("finish-table").scrollTop = 0;
+          $("finish-checks").replaceChildren(...scope.coverageChecks.map(line => el("li", line)));
+          $("finish-checks").hidden = !scope.coverageChecks.length;
+          renderRows(view, $("finish-rows"), true);
+        }
+        function renderRows(view, target, summary = false) {
+          target.replaceChildren();
           for (const field of view.rows) {
             const row = el("tr");
-            if (field.field === selected) row.className = "selected";
+            if (!summary && field.field === selected) row.className = "selected";
             const name = el("td"), button = el("button", field.field + " " + field.name);
             button.setAttribute("aria-label", "Review " + field.field + " " + field.name);
-            button.setAttribute("aria-pressed", String(field.field === selected));
-            button.onclick = () => selectField(field.field); name.append(button);
+            if (!summary) button.setAttribute("aria-pressed", String(field.field === selected));
+            button.onclick = guard(() => {
+              if (summary) showStep("review", false);
+              selectField(field.field);
+            });
+            name.append(button);
             const status = el("td"); status.append(el("span", field.status, field.className));
-            row.append(name, el("td", field.value || "—"), status); $("record-rows").append(row);
+            row.append(name, el("td", field.value || "—"), status); target.append(row);
           }
           if (!view.rows.length) {
             const row = el("tr"), cell = el("td", "No fields match this filter.");
-            cell.colSpan = 3; row.append(cell); $("record-rows").append(row);
+            cell.colSpan = 3; row.append(cell); target.append(row);
           }
+        }
+        function renderTable() {
+          const view = currentReview();
+          renderRows(view, $("record-rows"));
+          $("pass-end").hidden = !workflowState.checkpoint;
+          $("field-editor").hidden = workflowState.checkpoint;
+          if (workflowState.checkpoint) $("review-tools").open = true;
           $("progress-text").textContent = view.progress;
           $("review-progress").max = view.total;
           $("review-progress").value = view.total - view.remaining;
-          $("review-guidance").hidden = !view.remaining;
+          $("worklist").hidden = !view.remaining;
+          $("review-groups").replaceChildren(...view.groups.map(group => {
+            const label = el("label", group.name + " · " + group.items.length);
+            const picker = el("select");
+            picker.append(new Option(group.items.length ? "Jump to field…" : "None", ""));
+            for (const item of group.items)
+              picker.append(new Option(item.field + " " + item.name, item.field));
+            picker.disabled = !group.items.length;
+            picker.onchange = () => {
+              const id = picker.value;
+              picker.selectedIndex = 0;
+              if (id) selectField(id);
+            };
+            label.append(picker);
+            return label;
+          }));
           $("review-guidance").textContent = view.guidance;
           $("review-complete").hidden = view.remaining !== 0;
         }
         function readForm() {
           return {
-            status: $("decision").value,
+            status: $("review-form").elements.outcome.value || "unreviewed",
             value: $("value").value,
             code: $("code").value,
             reviewer: $("reviewer").value,
@@ -316,40 +379,83 @@
         }
         function paintEditorState() {
           const view = currentReview().editor;
-          $("correction-editor").hidden = !view.correcting;
-          $("change-proposal").setAttribute("aria-expanded", String(view.correcting));
-          $("change-proposal").textContent = view.correcting ? "Hide corrections" : "Change";
-          if (view.field) $("change-proposal").setAttribute("aria-label", `${view.correcting ? "Hide corrections" : "Change decision"} for ${view.field} ${view.name}`);
-          $("reviewer-entry").hidden = !view.reviewerEntry;
-          $("reviewer-summary").hidden = view.reviewerEntry;
-          $("change-reviewer").hidden = view.reviewerEntry;
+          const {choosing, correcting, needsReason, decision} = view;
+          for (const option of $("review-form").elements.outcome) option.checked = option.value === decision.status;
+          $("decision-heading").hidden = correcting;
+          $("correction-editor").hidden = !correcting;
+          $("change-proposal").hidden = !view.canSummarize;
+          $("change-proposal").setAttribute("aria-expanded", String(correcting));
+          $("change-proposal").textContent = correcting ? "Show decision" : "Change";
+          $("change-proposal").setAttribute("aria-label", (correcting ? "Show decision" : "Change decision") + " for " + view.heading);
+          $("value-entry").hidden = choosing || needsReason;
+          $("single-value").hidden = !!view.sizeLabel;
+          $("size-entry").hidden = !view.sizeLabel;
+          $("size-label").textContent = view.sizeLabel;
+          $("withdrawn-entry").hidden = !view.earlierEntry;
+          $("earlier-entry").textContent = view.earlierEntry;
+          $("evidence-help").hidden = $("find-evidence").hidden = !view.evidenceTarget;
+          $("evidence-help").textContent = view.evidenceHelp;
+          $("find-evidence").textContent = view.evidenceAction;
+          $("reason-entry").hidden = !needsReason;
+          $("coding-details").querySelector("summary").textContent = view.discrepancy ? "Optional code" : "Optional code and note";
+          $("correction-check").hidden = !view.discrepancy && !view.sizeCheck;
+          $("source-check-label").textContent = view.sizeCheck || "I checked this correction against the original image.";
+          $("discrepancy").textContent = view.discrepancy;
+          $("search-value").hidden = !view.canSearch;
+          const parent = view.discrepancy ? $("correction-reason") : needsReason ? $("reason-entry") : $("coding-details");
+          if ($("note-entry").parentElement !== parent) parent.append($("note-entry"));
+          $("note-label").textContent = view.noteLabel;
+          $("review-note").setAttribute("aria-required", String(needsReason || !!view.discrepancy));
+          $("approve-next").hidden = $("confirm-field").hidden = choosing || !!view.evidenceTarget;
+          $("approve-next").textContent = view.approvalLabel + " →";
+          $("approve-next").setAttribute("aria-label", view.approvalLabel + " for " + view.heading);
+          $("field-actions").hidden = $("confirm-field").hidden && !view.pending && !formProblem;
+          $("reviewer-entry").hidden = choosing || !view.reviewerEntry;
+          $("reviewer-summary").hidden = choosing || view.reviewerEntry;
+          $("change-reviewer").hidden = choosing || view.reviewerEntry;
           $("change-reviewer").setAttribute("aria-expanded", String(view.reviewerEntry));
           $("reviewer-summary").textContent = `Reviewer: ${view.decision.reviewer}`;
         }
-        function setCorrectionMode(open) { workflowAction("corrections", { open }); paintEditorState(); }
+        function setCorrectionMode(open) { workflowAction("corrections", { open }); updateProposalSummary(); }
         function setReviewerEntry(open) { workflowAction("reviewer", { open }); paintEditorState(); }
         function updateProposalSummary() {
           const view = currentReview().editor, decision = view.decision;
+          paintEditorState();
+          $("quick-unknown").hidden = !view.needsReason || !view.unknownReason;
+          $("proposal-summary").hidden = view.correcting && !view.choosing;
+          $("proposal-details").hidden = view.correcting && (view.needsReason || !decision.code && !decision.note);
+          $("unknown-reason").textContent = view.unknownReason;
           $("proposal-summary").textContent = view.summary;
           $("proposal-details").replaceChildren();
           if (decision.code.trim()) $("proposal-details").append(el("p", `Reviewed code: ${decision.code}`));
-          if (decision.note.trim()) $("proposal-details").append(el("p", `Decision note: ${decision.note}`));
+          if (decision.note.trim() && !view.discrepancy) $("proposal-details").append(el("p", (view.needsReason ? "Reason: " : "Decision note: ") + decision.note));
           for (const option of document.querySelectorAll(".proposal-option"))
             option.checked = decision.status === "accepted" && option.value === decision.value && decision.evidence.includes(option.dataset.candidateId);
         }
-        function retainForm(action = "edit", control = "") {
+        function retainForm(action = "edit", control = "", candidateId = "") {
+          $("source-checked").checked = false;
+          if (["value", "size-name", "size-amount"].includes(control) || action === "outcome") resetSearch();
           try {
-            workflowAction(action, { decision: readForm(), control });
+            workflowAction(action, { decision: readForm(), control, candidateId });
             formProblem = false; clearErrors();
-            const decision = currentReview().editor.decision;
-            $("decision").value = decision.status;
+            const view = currentReview().editor, decision = view.decision;
+            if (view.sizeLabel) $("value").value = decision.value;
             if (action === "outcome") {
+              $("size-name").value = view.size.name;
+              $("size-amount").value = view.size.amount;
               $("value").value = decision.value; $("code").value = decision.code;
-              $("coding-details").open = currentReview().editor.codeDetails;
+              $("review-note").value = decision.note;
+              $("coding-details").open = false;
+              // Keep arrow-key focus in the radio group. Announce the next input.
+              $("decision-feedback").textContent = "Draft only. " + (view.needsReason
+                ? view.noteLabel : "Enter the value and select its supporting passage.");
             }
             renderTable(); renderFieldState(); updateProposalSummary();
           } catch (error) {
+            if (action === "outcome") paintEditorState();
             formProblem = true; changed();
+            $("field-actions").hidden = false;
+            $("field-actions").open = true;
             $("discard-edit").hidden = false;
             $("field-state").textContent = "Edit could not be retained";
             error.message = "The current edit could not be kept. Shorten it or discard the edit before saving/exporting. " + error.message;
@@ -433,10 +539,12 @@
           const cap = record.captures.find((c) => c.id === captureId);
           if (!cap) {
             sourceId = "";
+            $("original-preview").open = false;
             $("review-source-image").hidden = true;
             $("review-source-image").removeAttribute("src");
             $("enlarge-source").disabled = true;
             $("review-source-name").textContent = "No source image selected.";
+            $("highlight-status").textContent = "";
             return;
           }
           sourceId = cap.id;
@@ -446,7 +554,11 @@
             (cap.documentDate || "date unknown") +
             " · " +
             cap.relation;
-          $("review-source-name").textContent = name;
+          $("review-source-name").textContent = candidateId ? name : "Available screenshot · " + name;
+          $("original-preview").open = !!candidateId;
+          // Fit tall pages within the review column without distorting the OCR overlay.
+          $("review-source-frame").style.maxWidth = Math.min(cap.width, 240 * cap.width / cap.height) + "px";
+          $("highlight-status").textContent = "Loading original image…";
           $("review-source-image").removeAttribute("src");
           $("review-source-image").onload = () => drawHighlights("review-source-overlay", cap, candidateId);
           loadSourceURL(cap, image => {
@@ -489,25 +601,33 @@
             if (owner === caseGeneration && isCurrent()) displayError(error);
           });
         }
+        function previewReviewSource(captureId, candidateId) {
+          showSource(captureId, candidateId);
+          $("original-preview").open = true;
+          $("original-preview").querySelector("summary").focus();
+        }
         function renderEditor() {
+          $("source-checked").checked = false;
+          resetSearch();
           const view = currentReview().editor, f = view, decision = view.decision;
           const owner = caseGeneration;
-          paintEditorState();
+          $("decision-feedback").textContent = "";
           $("field-heading").textContent = view.heading;
           $("episode-context").textContent = view.episodeContext;
-          $("decision").value = decision.status;
           $("value").value = decision.value;
+          $("size-name").value = view.size.name;
+          $("size-amount").value = view.size.amount;
+          $("withdrawn-entry").open = false;
           $("code").value = decision.code;
           $("review-note").value = decision.note;
           $("reviewer").value = decision.reviewer;
-          $("approve-next").setAttribute("aria-label", `Approve ${f.field} ${f.name} and continue`);
           $("confirm-field").setAttribute("aria-label", `Approve ${f.field} ${f.name}`);
           $("next-field").setAttribute("aria-label", `Defer ${f.field} ${f.name} without approval`);
           $("approve-next").disabled = $("confirm-field").disabled = busy;
           $("value-help").textContent = view.valueHelp;
           $("field-warnings").replaceChildren(...view.warnings.map(warning => el("li", warning)));
           $("field-warnings").hidden = !view.warnings.length;
-          $("coding-details").open = view.codeDetails;
+          $("coding-details").open = false;
           $("candidates").replaceChildren(); $("candidates").scrollTop = 0;
           if (view.interpretation) {
             const interpretation = view.interpretation, finding = interpretation.finding;
@@ -521,7 +641,7 @@
               const quote = el("blockquote", evidence.supporting_snippet);
               const context = el("p", `${source.documentId} · document ${source.documentDate || "date unknown"} · ${source.relation} · ${evidence.temporal_state} · ${evidence.eventDate || "citation date unknown"} (${evidence.dateBasis} date)`);
               const inspect = el("button", "Check model source image"); inspect.type = "button";
-              inspect.onclick = () => showSource(evidence.captureId);
+              inspect.onclick = () => previewReviewSource(evidence.captureId);
               panel.append(context, quote, inspect);
             }
             if (interpretation.canPrepare) {
@@ -557,7 +677,7 @@
             const inspect = el("button", "Check linked source", "proposal-source");
             inspect.type = "button";
             inspect.setAttribute("aria-label", `Check source for ${value}: ${candidate.documentId}, ${candidate.documentDate || "date unknown"}, ${candidate.relation}`);
-            inspect.onclick = () => showSource(candidate.captureIds[0], candidate.id);
+            inspect.onclick = () => previewReviewSource(candidate.captureIds[0], candidate.id);
             option.onchange = () => {
               if (!option.checked) return;
               try {
@@ -573,26 +693,30 @@
             $("proposal-rows").append(row);
           }
           if (view.conflicting) {
-            $("proposal-rows").prepend(el("p", "Different values are supported by the captured passages. Check their dates and context, then choose the appropriate value or Change the decision.", "proposal-conflict"));
+            $("proposal-rows").prepend(el("p", "Different values are supported by the captured passages. Check their dates and context, then choose a supported value or defer.", "proposal-conflict"));
           }
           if (!candidates.length)
             $("candidates").append(
               el(
                 "p",
-                "No matching passage found. You can attach a source manually below or mark the field Unknown.",
+                record.captures.length
+                  ? "No dictionary match. Check the screenshots before deciding."
+                  : "No screenshots yet. Collect a screenshot before recording a value.",
                 "muted",
               ),
             );
-          for (const c of candidates) {
+          for (const [index,c] of candidates.entries()) {
+            const item = view.candidates[index];
             const box = el("article", undefined, "candidate"),
               heading = el(
                 "p",
-                c.documentId + " · " + (c.documentDate || "date unknown"),
+                c.documentId + " · " + (c.documentDate || "date unknown") + (item.outside ? " · Outside review period" : ""),
                 "source-label",
               );
             heading.id = "source-name-" + c.id;
             const quote = highlightedQuote(c);
             quote.id = "quote-" + c.id;
+            quote.tabIndex = -1;
             const label = el("label"),
               check = document.createElement("input");
             check.type = "checkbox";
@@ -600,19 +724,20 @@
             check.value = c.id;
             check.checked = decision.evidence.includes(c.id);
             check.setAttribute("aria-describedby", heading.id + " " + quote.id);
-            label.append(check, document.createTextNode("Use this passage"));
+            label.append(check, document.createTextNode("Keep as evidence"));
             check.onchange = () => {
               clearErrors();
-              showSource(c.captureIds[0], c.id);
-              retainForm();
+              retainForm("edit", "", check.checked ? c.id : "");
+              const editor = currentReview().editor;
+              showSource(editor.sourceId, editor.sourceCandidateId);
             };
             box.append(heading, label, quote);
-            if (view.candidates.find(item => item.candidateId === c.id).sourceWording) {
+            if (item.sourceWording) {
               const actions = el("div", undefined, "source-wording-actions");
               const feedback = el("p", "", "source-wording-feedback muted");
               feedback.id = "source-wording-feedback-" + c.id;
               feedback.setAttribute("role", "status");
-              const full = el("button", "Use source wording", "use-source-wording");
+              const full = el("button", "Draft from passage", "use-source-wording");
               full.type = "button";
               full.dataset.candidateId = c.id;
               full.setAttribute("aria-label", `Use full source wording for ${f.field} ${f.name}: ${c.documentId}`);
@@ -650,7 +775,7 @@
               const viewButton = el("button", c.captureIds.length > 1
                 ? `Show source image ${index + 1}/${c.captureIds.length}` : "Show source image");
               viewButton.setAttribute("aria-label", `Show source image ${index + 1}: ${c.documentId} for ${f.name}`);
-              viewButton.onclick = () => showSource(captureId, c.id);
+              viewButton.onclick = () => previewReviewSource(captureId, c.id);
               box.append(viewButton);
             });
             if (c.hints.length) {
@@ -672,16 +797,18 @@
             $("candidates").append(box);
           }
           showSource(view.sourceId, view.sourceCandidateId);
+          $("manual-evidence").hidden = !record.captures.length;
+          $("manual-evidence").open = false;
           $("manual-capture").replaceChildren();
-          for (const cap of record.captures) {
+          for (const [index, cap] of record.captures.entries()) {
             const option = el(
               "option",
-              cap.documentId + " · " + (cap.documentDate || "date unknown"),
+              "View " + (index + 1) + " · " + cap.documentId + " · " + (cap.documentDate || "date unknown") + " · " + cap.relation,
             );
             option.value = cap.id;
             $("manual-capture").append(option);
           }
-          $("manual-quote").value = "";
+          $("manual-capture").value = view.sourceId;
           updateManualText();
           renderFieldState();
           updateProposalSummary();
@@ -696,11 +823,48 @@
         function renderReview() {
           currentReview(); renderTable(); renderEditor();
         }
+        function resetSearch() {
+          if (sourceHits.length) {
+            for (const option of $("manual-capture").options) option.text = option.dataset.label;
+          }
+          $("manual-source-text").setSelectionRange(0, 0);
+          sourceHits = [];
+          $("search-result").textContent = "";
+        }
+        function findSources() {
+          resetSearch();
+          const result = workflowAction("find_sources");
+          sourceHits = result.hits;
+          $("manual-evidence").open = true;
+          $("search-result").textContent = result.notice;
+          const picker = $("manual-capture");
+          if (sourceHits.length) {
+            const ids = new Set(sourceHits.map(hit => hit.captureId));
+            for (const option of picker.options) {
+              option.dataset.label = option.text;
+              if (ids.has(option.value)) option.text = "Match · " + option.text;
+            }
+            picker.value = sourceHits[0].captureId;
+          }
+          picker.onchange();
+          (picker.options.length > 1 ? picker : $("manual-source-text")).focus();
+          $("manual-evidence").scrollIntoView({ block: "center" });
+        }
         function updateManualText() {
           const cap = record?.captures.find(
             (c) => c.id === $("manual-capture").value,
           );
-          $("manual-source-text").value = cap?.text || "";
+          const text = $("manual-source-text");
+          text.value = cap?.text || "";
+          text.scrollTop = 0;
+          const hit = sourceHits.find(item => item.captureId === cap?.id);
+          text.setSelectionRange(hit?.start || 0, hit?.end || 0);
+          if (hit) {
+            // Reveal the highlighted text without taking keyboard focus from the picker.
+            const focused = document.activeElement;
+            text.focus({ preventScroll: true });
+            if (focused === $("manual-capture")) focused.focus({ preventScroll: true });
+          }
         }
         function clearPending() {
           imageGeneration++;
@@ -708,12 +872,10 @@
           pendingImage = "";
           $("pending-image").removeAttribute("src");
           $("pending-image").hidden = true;
-          $("image-placeholder").hidden = false;
           $("crop-options").hidden = true;
           $("same-patient").checked = false;
           $("image-file").value = "";
           $("run-ocr").disabled = true;
-          if (stream) $("image-options").open = false;
           if (stream && region && record) prepareSharedDocument();
           syncSession();
         }
@@ -732,7 +894,6 @@
           const generation = ++imageGeneration;
           const isCurrent = () => generation === imageGeneration && record !== null;
           preparingImage = true;
-          $("image-options").open = true;
           $("same-patient").checked = false;
           $("region-confirm").checked = false;
           $("source-details").open = true;
@@ -747,7 +908,6 @@
             pendingImage = src;
             $("pending-image").src = src;
             $("pending-image").hidden = false;
-            $("image-placeholder").hidden = true;
             $("crop-options").hidden = false;
             $("crop-x").value = 0;
             $("crop-y").value = 0;
@@ -778,12 +938,13 @@
               "image-file",
             );
           showStep("capture", false);
-          await setPending(() => new Promise((resolve, reject) => {
+          const loaded = await setPending(() => new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result);
             reader.onerror = () => reject(Error("Cannot read this image."));
             reader.readAsDataURL(file);
           }));
+          if (loaded) $("document-id").focus();
         }
         const ocrPool = new LightenOCR.WorkerPool({
           create: isCurrent => {
@@ -860,17 +1021,23 @@
             previousSourceId = nextSourceId = "";
             $("source-text").textContent = "";
             $("review-source-image").removeAttribute("src");
+            resetSearch();
+            $("source-checked").checked = false;
+            for (const id of ["finish-rows", "finish-checks", "finish-progress", "finish-open", "discrepancy"])
+              $(id).replaceChildren();
             $("manual-source-text").value = "";
-            $("manual-quote").value = "";
             $("manual-capture").replaceChildren();
             $("source-heading").textContent = "";
             $("review-source-name").textContent = "";
             $("field-heading").textContent = "Select a field";
             $("episode-context").textContent = "";
-            for (const key of ["value", "code", "review-note", "reviewer"])
+            $("earlier-entry").textContent = "";
+            for (const key of ["value", "size-name", "size-amount", "code", "review-note", "reviewer"])
               $(key).value = "";
-            $("decision").value = "unreviewed";
+            for (const option of $("review-form").elements.outcome) option.checked = false;
             $("record-rows").replaceChildren();
+            $("review-groups").replaceChildren();
+            $("unknown-reason").textContent = "";
             $("candidates").replaceChildren();
             $("field-navigation").open = false;
             $("field-filter").value = "all";
@@ -882,7 +1049,15 @@
             $("reference").value = "";
             $("region-preview").width = 0;
             $("region-crop").width = 0;
-            $("procedure-date").value = "";
+            $("case-form").reset();
+            $("procedures").replaceChildren($("procedures").firstElementChild);
+            $("procedures").querySelector("input").checked = true;
+            $("plan").open = $("case-map").open = $("start-options").open = false;
+            $("sharing-options").open = $("capture-settings").open = false;
+            $("review-tools").open = $("field-actions").open = $("original-preview").open = false;
+            $("stay-capture").checked = true;
+            $("demo-picker").hidden = true;
+            $("source-stream").value = "";
             $("download-ack-row").hidden = true;
             $("download-ack").checked = false;
             $("ocr-status").textContent =
@@ -908,10 +1083,7 @@
           setTimeout(() => URL.revokeObjectURL(url), 3000);
         }
         function filename() {
-          return (
-            record.reference.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 70) ||
-            "case"
-          );
+          return "lighten-" + record.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 36);
         }
         function renderCapacity() {
           if (!record) {
@@ -937,7 +1109,7 @@
         function syncSession() {
           const storage = C.sourceStats();
           const view = C.workflowControls({
-            session: session.state, hasCase: !!record, busy, formProblem,
+            session: session.state, step, hasCase: !!record, busy, formProblem,
             hasStream: !!stream, sharingPending, hasRegion: !!region, previewInterrupted,
             confirmed: $("region-confirm").checked, preparingImage, pendingImage: !!pendingImage,
             writeBlocked: storage.writeBlocked, fileBacked: storage.fileBacked,
@@ -946,6 +1118,15 @@
           for (const control of view.controls) $(control.id).disabled = control.disabled;
           $("run-ocr").hidden = view.runOCRHidden;
           $("manual-case-check").hidden = view.manualCheckHidden;
+          $("keep-collecting").hidden = view.runOCRHidden;
+          $("discard-pending").hidden = view.runOCRHidden;
+          $("image-options").hidden = view.runOCRHidden;
+          $("capture-methods").hidden = !stream && !sharingPending && !view.runOCRHidden;
+          $("stream-entry").hidden = $("source-details").hidden = !stream && view.runOCRHidden;
+          $("reading-status").hidden = !stream && !sharingPending && !view.waiting;
+          $("session-buttons").hidden = !stream;
+          $("go-review").hidden = !record?.captures.length && !view.waiting && !view.sample;
+          $("go-review-bottom").hidden = !stream || !record?.captures.length;
           $("save-session").textContent = view.saveLabel;
           $("go-review-bottom").textContent = view.reviewLabel + (workflowState.reviewRequested ? "" : " →");
           $("review-action").textContent = view.reviewLabel;
@@ -962,7 +1143,7 @@
           if (!documentId) failure("Enter a document name.", "document-id");
           const confirmation = shared ? "region-confirm" : "same-patient";
           if (!$(confirmation).checked) failure("Confirm that this view belongs to the open case.", confirmation);
-          return {documentId, documentDate:$("document-date").value, relation:$("relation").value,
+          return {documentId:C.streamDocument($("source-stream").value,documentId), documentDate:$("document-date").value, relation:$("relation").value,
             samePatient:true, caseId:record.id};
         }
         async function readCapture(input, context) {
@@ -1156,7 +1337,7 @@
             $("region-crop").hidden = true; syncSession();
           };
         }
-        for (const name of ["document-id","document-date","relation"])
+        for (const name of ["document-id","document-date","relation","source-stream"])
           $(name).addEventListener("input", () => { $("region-confirm").checked = false; });
         let drag = null;
         const previewPoint = event => {
@@ -1198,6 +1379,7 @@
           clearOCRFeedback();
           record = C.recordCollectionEvent(record,"document_changed",{documentId:$("document-id").value.trim()}); changed();
           prepareSharedDocument();
+          $("source-stream").value = "";
           previewRegion(); $("region-confirm").focus(); syncSession();
         });
         document.addEventListener("visibilitychange",() => {
@@ -1205,35 +1387,110 @@
           syncSession();
         });
         addEventListener("pagehide",() => { stopSharing(); void stopWorker(); void C.closeSourceFile(); });
-        $("synthetic-example").onclick = guard(async () => {
+        async function loadMeasurementExample() {
           requireCase();
-          const canvas = document.createElement("canvas"); canvas.width=1200; canvas.height=720;
-          const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff";ctx.fillRect(0,0,1200,720);
-          ctx.fillStyle="#17313e";ctx.font="28px sans-serif";
-          ["FICTIONAL TRAINING RECORD — NO REAL PATIENT DATA", "Operation note — 29 April 2025", "Synthetic case A — target procedure: pulmonary valve replacement", "Weight: 64.2 kg. Height: 172 cm.", "Previous pulmonary valve replacement in 2019.", "A 25 mm pulmonary valve was implanted.", "No coronary compression. No evidence of vessel perforation.", "Possible infection is under review; it is not confirmed.", "Follow-up imaging is planned; it has not been performed."].forEach((line,i)=>ctx.fillText(line,40,65+i*65));
+          const canvas = document.createElement("canvas");
+          canvas.width = 900;
+          canvas.height = 465;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#17313e";
+          ctx.font = "32px sans-serif";
+          const lines = [
+            "Fictional training record.",
+            "Case: SYN-QUICK-DEMO.",
+            "Pre-operative measurements, 29 April 2025.",
+            "Observations:",
+            "Weight: 64.2 kg.",
+            "Height: 172 cm.",
+          ];
+          lines.forEach((line, index) => ctx.fillText(line, 40, 67 + index * 67));
           if (!await setPending(canvas.toDataURL("image/png"))) return;
-          $("document-id").value="Fictional operation note";$("document-date").value="2025-04-29";$("relation").value="procedure";
-          notice("Fictional image ready. Confirm it belongs to this synthetic case, then read locally.");
+          $("source-stream").value = "Other";
+          $("document-id").value = "Fictional pre-operative measurements";
+          $("document-date").value = "2025-04-29";
+          $("relation").value = "preprocedure";
+          $("source-details").open = false;
+          notice("Check the screenshot, confirm the case, then choose Read screenshot.");
+          $("same-patient").focus();
+        }
+        $("quick-demo").onclick = guard(async () => {
+          if (!openCase("SYN-QUICK-DEMO", "2025-04-29")) return;
+          $("stay-capture").checked = false;
+          await loadMeasurementExample();
         });
+
+        function addProcedure(name = "", date = "") {
+          const row = $("procedures").firstElementChild.cloneNode(true);
+          row.querySelector("input").checked = false;
+          row.querySelector(".procedure-name").value = name;
+          row.lastElementChild.firstChild.textContent = "Procedure";
+          const label = el("label","Date"), input = el("input");
+          input.type = "date"; input.value = date; label.append(input);
+          const remove = el("button","Remove");
+          remove.type = "button"; remove.onclick = () => row.remove();
+          row.append(label,remove); $("procedures").append(row);
+        }
+        $("add-procedure").onclick = () => addProcedure();
+        $("demo-start").onclick = guard(async () => {
+          const scope = {
+            start: "2025-04-07",
+            end: "2025-05-08",
+            procedures: [
+              {name: "Redo pulmonary valve replacement", date: "2025-04-29", target: true},
+              {name: "Pulmonary valve replacement", date: "2019-08-21", target: false},
+              {name: "Transcatheter valve-in-valve", date: "2023-08-17", target: false},
+            ],
+          };
+          if (!openCase("SYN-CHD-00481", "2025-04-29", scope)) return;
+          $("stay-capture").checked = true;
+          await loadDemoPage(4);
+        });
+        $("demo-page").onchange = guard(async () => {
+          const picker = $("demo-page"), index = picker.selectedIndex;
+          picker.selectedIndex = 0;
+          await loadDemoPage(index);
+        });
+        async function loadDemoPage(index) {
+          const page = $("demo-page").options[index];
+          if (!page?.dataset.stream) return;
+          if (pendingImage) failure("Read or discard the waiting image first.");
+          if (!await setPending("data:image/png;base64," + A.demoPages[index-1])) return;
+          $("document-id").value = page.textContent;
+          $("document-date").value = page.dataset.date;
+          $("relation").value = page.dataset.relation;
+          $("source-stream").value = page.dataset.stream;
+          $("sharing-options").open = false;
+          $("source-details").open = false;
+          notice("Check the screenshot, confirm the case, then choose Read screenshot.");
+          $("same-patient").focus();
+        }
 
         $("case-form").onsubmit = guard(async (event) => {
           event.preventDefault();
           if (record || busy) return;
           clearErrors();
-          record = C.newCase(
-            dictionary,
-            $("reference").value,
-            $("procedure-date").value,
-          );
+          const procedures = Array.from($("procedures").children, row => ({
+            name:row.querySelector(".procedure-name").value.trim(),
+            date:(row.querySelector("input[type=date]") || $("procedure-date")).value,
+            target:row.querySelector("input[type=radio]").checked,
+          }));
+          openCase($("reference").value, $("procedure-date").value, {
+            procedures, start:$("review-start").value, end:$("review-end").value,
+          });
+        });
+        function openCase(reference, date, scope) {
+          if (record || busy) return false;
+          record = C.newCase(dictionary, reference, date, scope);
           workflowAction("reset");
           $("source-details").open = false;
           changed();
           renderCase();
           showStep("capture");
-          notice(
-            "Case open. Add a screenshot; all processing happens locally in this browser.",
-          );
-        });
+          notice("Choose or paste a screenshot, or share a document window.");
+          return true;
+        }
         $("restore").onchange = guard(async (event) => {
           const file = event.target.files[0];
           if (!file) return;
@@ -1289,6 +1546,7 @@
         document.addEventListener(
           "paste",
           guard(async (event) => {
+            if (document.getElementById("audit-app").hidden) return;
             const item = [...event.clipboardData.items].find((v) =>
               v.type.startsWith("image/"),
             );
@@ -1349,30 +1607,61 @@
               width:image.naturalWidth,height:image.naturalHeight }, {isCurrent});
             if (!isCurrent()) return;
             clearPending();
-            showStep("review");
+            if ($("stay-capture").checked) {
+              $("capture-heading").focus();
+              notice("View retained. Continue this document or check the name, stream and date for the next one.");
+            } else showStep("review");
           } finally { setBusy(false); }
         });
         $("review-form").addEventListener("input", event => {
-          // Proposal radios have their own Odin transition on change. Retaining
-          // the old form here would uncheck the new radio before that event.
-          if (event.target.classList.contains("proposal-option")) return;
+          // Each radio group has a single, explicit Odin transition on change.
+          if (event.target.type === "radio") return;
+          if (event.target.id === "source-checked") {
+            // Invalidate in-flight approval checks without persisting this attestation.
+            workflowAction("refresh");
+            clearErrors();
+            return;
+          }
           if (record) { clearErrors(); retainForm("edit", event.target.id); }
         });
-        $("decision").onchange = () => retainForm("outcome");
+        $("decision").onchange = event => {
+          const view = currentReview().editor;
+          if (view.confirmSwitch && !confirm("Switching your choice clears the current draft value, code and note. Keep the evidence and switch?")) {
+            paintEditorState();
+            ($("decision").querySelector(":checked") || $("choose-value")).focus();
+            return;
+          }
+          retainForm("outcome", event.target.id);
+        };
         $("change-proposal").onclick = () => {
           const open = $("correction-editor").hidden;
           setCorrectionMode(open);
-          if (open) $("value").focus();
+          if (open) {
+            const view = currentReview().editor;
+            $(view.needsReason ? "review-note" : view.sizeLabel ? "size-name" : "value").focus();
+          }
+          else $("proposal-summary").focus();
         };
         $("change-reviewer").onclick = () => {
           setReviewerEntry(true);
           $("reviewer").focus();
         };
+        // Implicit form submission and a second click must not approve the next field.
+        $("review-form").addEventListener("keydown", event => {
+          if (event.key === "Enter" && (event.target instanceof HTMLInputElement || event.repeat && event.target.type === "submit"))
+            event.preventDefault();
+        });
+        for (const id of ["approve-next", "confirm-field"]) {
+          $(id).addEventListener("click", event => {
+            if (event.detail > 1) event.preventDefault();
+          });
+        }
         $("review-form").onsubmit = guard(async (event) => {
           event.preventDefault();
+          if (event.submitter !== $("approve-next") && event.submitter !== $("confirm-field")) return;
           requireCase();
           const decision = readForm();
-          workflowAction("approval_check", { decision });
+          workflowAction("approval_check", { decision, sourceChecked: $("source-checked").checked });
           clearErrors();
           const owner = caseGeneration, fieldId = selected, reviewedRecord = record, reviewedState = workflowState;
           if (C.sourceStats().fileBacked) {
@@ -1382,8 +1671,12 @@
             if (owner !== caseGeneration || record !== reviewedRecord || selected !== fieldId || workflowState !== reviewedState)
               failure("The case or field changed while checking its sources. Review the current value again.");
           }
-          const result = workflowAction("approve", { decision, advance: event.submitter?.id === "approve-next" });
+          const result = workflowAction("approve", { decision, sourceChecked: $("source-checked").checked, advance: event.submitter?.id === "approve-next" });
           renderReview(); focusResult(result);
+        });
+        $("prepare-unknown").onclick = guard(() => {
+          const result = workflowAction("prepare_unknown", { field: selected });
+          clearErrors(); renderReview(); focusResult(result);
         });
         $("discard-edit").onclick = guard(() => {
           formProblem = false; clearErrors();
@@ -1397,15 +1690,41 @@
         $("field-filter").onchange = guard(() => {
           workflowAction("filter", { target: $("field-filter").value }); renderTable();
         });
-        $("manual-capture").onchange = updateManualText;
-        $("view-manual-source").onclick = guard(async () => {
-          if (!$("manual-capture").value) failure("Add a screenshot first.");
-          showSource($("manual-capture").value);
+        $("find-evidence").onclick = guard(() => {
+          const target = currentReview().editor.evidenceTarget;
+          clearErrors();
+          if (target === "add-more") return showStep("capture");
+          if (target === "candidates") {
+            const first = $("candidates").querySelector(".evidence-checkbox");
+            first?.focus();
+            return;
+          }
+          if (target === "manual-source-text") findSources();
         });
-        $("attach-source").onclick = guard(async () => {
+        $("search-value").onclick = guard(findSources);
+        $("check-original").onclick = guard(() => {
+          const view = currentReview().editor;
+          sourceCandidateId = view.checkCandidate;
+          openSource(view.checkCapture);
+        });
+        $("manual-capture").onchange = () => {
+          clearErrors(); updateManualText();
+          showSource($("manual-capture").value);
+        };
+        $("view-manual-source").onclick = guard(() => {
+          const id = $("manual-capture").value;
+          if (!id) failure("Add a screenshot first.");
+          showSource(id);
+          openSource(id);
+        });
+        $("attach-source").onclick = guard(() => {
           requireCase();
-          const result = workflowAction("attach", { captureId: $("manual-capture").value, quote: $("manual-quote").value });
-          renderReview(); focusResult(result);
+          const text = $("manual-source-text");
+          const result = workflowAction("attach", {
+            captureId: $("manual-capture").value,
+            selection: { start: text.selectionStart, end: text.selectionEnd },
+          });
+          clearErrors(); renderReview(); focusResult(result);
         });
         $("enlarge-source").onclick = () => {
           if (sourceId) openSource(sourceId);
@@ -1547,7 +1866,11 @@
             "Case closed. Open another case or reopen a downloaded case file.",
           );
         });
-        $("step-capture").onclick = () => showStep("capture");
+        for (const id of ["step-finish", "go-finish", "pass-finish"])
+          $(id).onclick = guard(() => showStep("finish"));
+        $("check-unmatched").onclick = () => selectField(selected);
+        $("finish-review").onclick = guard(() => showStep("review"));
+        $("finish-read").onclick = $("step-capture").onclick = guard(() => showStep("capture"));
         $("step-review").onclick = guard(requestReview);
         $("step-open").onclick = () => showStep("open");
         $("go-review").onclick = guard(requestReview);
@@ -1584,10 +1907,14 @@
             sharingPending = false;
             $("snapshot").disabled = false;
             $("stop-sharing").disabled = false;
+            $("sharing-options").open = true;
             $("sharing-status").textContent =
               "Window ready. Check the proposed view and case, then start reading.";
             previewRegion();
-            if (!pendingImage && !preparingImage) prepareSharedDocument();
+            if (!pendingImage && !preparingImage) {
+              prepareSharedDocument();
+              $("region-confirm").focus();
+            }
             renderLiveEvidence();
             syncSession();
           } catch {
@@ -1629,6 +1956,8 @@
           typeof structuredClone === "function" &&
           !!globalThis.crypto?.randomUUID;
         if (!compatible) {
+          $("quick-demo").disabled = true;
+          $("demo-start").disabled = true;
           $("new-case").disabled = true;
           $("restore").disabled = true;
           displayError(

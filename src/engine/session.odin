@@ -30,10 +30,6 @@ session_new :: proc(settle_ms := 1000, max_pending := 2, gap_ms := 2500, capture
 	return Session{mode = "idle", settleMs = settle_ms, maxPending = max_pending, gapMs = gap_ms, captureEveryMs = capture_every_ms}
 }
 
-session_state :: proc(s: Session) -> Session_State {
-	return {s.mode, s.pending, s.processing, s.reason, s.viewStatus}
-}
-
 session_reset_view :: proc(s: ^Session, now: f64) {
 	s.signature = nil
 	s.lastSubmitted = nil

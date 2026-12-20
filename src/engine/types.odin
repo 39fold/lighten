@@ -2,7 +2,6 @@ package engine
 
 import "core:encoding/json"
 import "core:fmt"
-import "core:slice"
 
 SCHEMA :: "lighten/2"
 MAX_TEXT :: 200_000
@@ -92,6 +91,8 @@ as_value :: proc(value: any) -> json.Value {
 	return result
 }
 
+// Immutable updates to shared case slices. Use append on a local dynamic
+// array when accumulating a list in a loop.
 add :: proc(items: []$T, item: T) -> []T {
 	result := make([]T, len(items)+1)
 	copy(result, items)
@@ -120,22 +121,21 @@ contains :: proc(items: []$T, item: T) -> bool {
 	return false
 }
 
-unique :: proc(items: []string) -> []string {
-	result: []string
-	for item in items {
-		if !contains(result, item) {
-			result = add(result, item)
-		}
-	}
-	return result
+add_unique :: proc(items: []string, item: string) -> []string {
+	if contains(items, item) {return items}
+	return add(items, item)
 }
 
-copy_record :: proc(record: Record) -> Record {
-	result := record
-	result.captures = slice.clone(record.captures)
-	result.candidates = slice.clone(record.candidates)
-	result.fields = slice.clone(record.fields)
-	return result
+unique :: proc(items: []string) -> []string {
+	seen := make(map[string]bool)
+	defer delete(seen)
+	result := make([dynamic]string, 0, len(items))
+	for item in items {
+		if seen[item] {continue}
+		seen[item] = true
+		append(&result, item)
+	}
+	return result[:]
 }
 
 field_index :: proc(record: Record, field: string) -> int {

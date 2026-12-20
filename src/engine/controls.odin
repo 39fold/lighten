@@ -8,6 +8,7 @@ Controls_Host :: struct {
 	hasCase, busy, formProblem, hasStream, sharingPending, hasRegion: bool,
 	previewInterrupted, confirmed, preparingImage, pendingImage, writeBlocked, fileBacked: bool,
 	reviewRequested: bool,
+	step: string,
 	session: Session_State,
 }
 Control_State :: struct {id: string, disabled: bool}
@@ -17,40 +18,69 @@ Controls_View :: struct {
 	saveLabel, reviewLabel, readingStatus: string,
 }
 
+control_group :: proc(controls: ^[dynamic]Control_State, disabled: bool, ids: ..string) {
+	for id in ids {
+		append(controls, Control_State{id, disabled})
+	}
+}
+
 workflow_controls :: proc(host: Controls_Host) -> Controls_View {
 	s := host.session
 	reading := s.mode == "reading"
 	waiting := s.processing || s.pending > 0
 	locked := reading || s.mode == "paused" || waiting
-	view := Controls_View{sample = reading, waiting = waiting}
-	for id in ([]string{"new-case", "reset", "restore", "add-more"}) {view.controls = add(view.controls, Control_State{id, host.busy})}
-	view.controls = add(view.controls, Control_State{"step-open", host.hasCase || host.busy})
-	view.controls = add(view.controls, Control_State{"step-capture", host.busy || !host.hasCase})
-	for id in ([]string{"document-id", "document-date", "relation"}) {view.controls = add(view.controls, Control_State{id, locked})}
-	view.controls = add(view.controls, Control_State{"same-patient", locked || host.preparingImage})
-	view.controls = add(view.controls, Control_State{"start-session", host.writeBlocked || !host.hasStream || !host.hasRegion || host.previewInterrupted || !host.confirmed || host.busy || waiting || locked || host.preparingImage || host.pendingImage})
-	view.controls = add(view.controls, Control_State{"pause-session", !reading})
-	view.controls = add(view.controls, Control_State{"resume-session", host.writeBlocked || !host.hasStream || !host.hasRegion || s.mode != "paused" || waiting || host.busy})
-	view.controls = add(view.controls, Control_State{"capture-now", !reading})
-	view.controls = add(view.controls, Control_State{"change-document", !host.hasStream || waiting || host.busy})
-	for id in ([]string{"preview-region", "set-region", "region-x", "region-y", "region-w", "region-h", "region-confirm"}) {view.controls = add(view.controls, Control_State{id, locked})}
-	view.controls = add(view.controls, Control_State{"snapshot", !host.hasStream || host.busy || locked})
-	for id in ([]string{"image-file", "synthetic-example"}) {view.controls = add(view.controls, Control_State{id, host.busy || locked})}
-	view.controls = add(view.controls, Control_State{"run-ocr", host.writeBlocked || host.busy || locked || host.preparingImage || !host.pendingImage})
-	view.controls = add(view.controls, Control_State{"apply-crop", host.busy || locked || host.preparingImage || !host.pendingImage})
-	view.controls = add(view.controls, Control_State{"discard-pending", host.busy || locked || (!host.pendingImage && !host.preparingImage)})
-	view.controls = add(view.controls, Control_State{"share-screen", host.busy || locked || host.sharingPending})
-	view.controls = add(view.controls, Control_State{"stop-sharing", !host.hasStream && !host.sharingPending})
-	for id in ([]string{"save-session", "export-csv"}) {view.controls = add(view.controls, Control_State{id, host.busy || waiting || host.formProblem})}
-	for id in ([]string{"approve-next", "confirm-field", "next-field", "change-proposal", "change-reviewer"}) {view.controls = add(view.controls, Control_State{id, host.busy || waiting || reading || host.formProblem})}
-	for id in ([]string{"interpretation-export", "interpretation-import"}) {view.controls = add(view.controls, Control_State{id, !host.hasCase || host.busy || waiting || reading || host.formProblem})}
-	review_blocked := !host.hasCase || host.formProblem || host.reviewRequested || (host.busy && !reading && s.mode != "paused" && !waiting)
-	for id in ([]string{"go-review", "go-review-bottom", "step-review"}) {view.controls = add(view.controls, Control_State{id, review_blocked})}
-	view.controls = add(view.controls, Control_State{"choose-evidence-file", !host.hasCase || host.formProblem || host.busy || waiting || host.preparingImage})
-	view.runOCRHidden = !host.pendingImage && !host.preparingImage
-	view.manualCheckHidden = view.runOCRHidden
-	view.saveLabel = "Save local evidence file" if host.fileBacked else "Download case to continue later"
+	unread := host.preparingImage || host.pendingImage
+	manual_blocked := host.busy || locked
+	no_preview := host.preparingImage || !host.pendingImage
+	no_region := !host.hasStream || !host.hasRegion
+	save_blocked := host.busy || waiting || host.formProblem
+	edit_blocked := save_blocked || reading
+	can_finish := host.step == "review" || host.step == "finish"
+
+	controls := make([dynamic]Control_State, 0, 56)
+	control_group(&controls, host.busy, "new-case", "quick-demo", "demo-start", "reset", "restore", "add-more")
+	control_group(&controls, host.hasCase || host.busy, "step-open")
+	control_group(&controls, !host.hasCase || host.busy, "step-capture")
+	control_group(&controls, locked, "document-id", "document-date", "relation", "source-stream")
+	control_group(&controls, locked || host.preparingImage, "same-patient")
+
+	start_blocked := host.writeBlocked || no_region || host.previewInterrupted ||
+	                 !host.confirmed || manual_blocked || unread
+	resume_blocked := host.writeBlocked || no_region || s.mode != "paused" || waiting || host.busy
+	control_group(&controls, start_blocked, "start-session")
+	control_group(&controls, resume_blocked, "resume-session")
+	control_group(&controls, !reading, "pause-session", "capture-now")
+	control_group(&controls, !host.hasStream || waiting || host.busy, "change-document")
+	control_group(&controls, locked, "preview-region", "set-region", "region-x", "region-y", "region-w", "region-h", "region-confirm")
+	control_group(&controls, !host.hasStream || manual_blocked, "snapshot")
+	control_group(&controls, manual_blocked, "image-file", "demo-page")
+	control_group(&controls, manual_blocked || no_preview || host.writeBlocked, "run-ocr")
+	control_group(&controls, manual_blocked || no_preview, "apply-crop")
+	control_group(&controls, manual_blocked || !unread, "discard-pending")
+	control_group(&controls, manual_blocked || host.sharingPending, "share-screen")
+	control_group(&controls, !host.hasStream && !host.sharingPending, "stop-sharing")
+
+	// Review can request a pause while automatic reads drain. Approval waits.
+	review_blocked := !host.hasCase || unread || host.formProblem || host.reviewRequested ||
+	                  host.busy && !locked
+	control_group(&controls, review_blocked, "go-review", "go-review-bottom", "step-review")
+	control_group(&controls, save_blocked, "save-session", "export-csv")
+	control_group(&controls, !host.hasCase || !can_finish || edit_blocked, "step-finish", "go-finish", "pass-finish")
+	control_group(&controls, edit_blocked, "search-value", "approve-next", "confirm-field", "find-evidence",
+	              "attach-source", "prepare-unknown", "next-field", "change-proposal", "change-reviewer")
+	control_group(&controls, !host.hasCase || edit_blocked, "interpretation-export", "interpretation-import")
+	control_group(&controls, !host.hasCase || save_blocked || host.preparingImage, "choose-evidence-file")
+
+	view := Controls_View{
+		controls = controls[:],
+		sample = reading,
+		waiting = waiting,
+		runOCRHidden = !unread,
+		manualCheckHidden = !unread,
+	}
+	view.saveLabel = "Save local evidence file" if host.fileBacked else "Save case"
 	view.reviewLabel = "Finishing reads…" if host.reviewRequested else "Continue to review"
+	if unread {view.reviewLabel = "Read or discard the screenshot first"}
 	status := "Reading automatically as you scroll" if reading else "Collection paused" if s.mode == "paused" else "Collection stopped"
 	reason := s.reason if s.reason != "" else "Window sharing is separate from collection."
 	repeat := ""

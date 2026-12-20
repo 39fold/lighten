@@ -160,6 +160,61 @@ workflow_case :: proc(env: ^E.Environment) -> (E.Record, E.Workflow_State) {
 	testing.expect(t, restored.view.editor.pending && !restored.view.editor.correcting)
 }
 
+@(test) outstanding_groups_keep_deferred_and_unmatched_fields_unapproved :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, state := workflow_case(&env)
+	d := E.workflow_view(r, state).editor.decision
+	d.reviewer = "SR"
+	deferred := E.workflow_transition(r, state, {action = "defer", decision = d}, {}, &env)
+	r = deferred.record.?
+	testing.expect_value(t, deferred.view.groups[3].items[0].field, "2.03")
+	height := E.workflow_transition(r, deferred.state, {action = "approve", advance = true, decision = deferred.view.editor.decision}, {}, &env)
+	r = height.record.?
+	testing.expect_value(t, height.state.selected, "2.01")
+	testing.expect_value(t, height.view.remaining, 31)
+	testing.expect_value(t, len(height.view.groups[2].items), 30)
+	testing.expect(t, height.state.checkpoint && height.focus == "worklist")
+	blocked_edit := E.workflow_transition(r, height.state, {action = "defer", decision = height.view.editor.decision}, {}, &env)
+	testing.expect(t, blocked_edit.error != "" && !blocked_edit.changed)
+	unmatched := E.workflow_transition(r, height.state, {action = "select", field = "2.01"}, {}, &env)
+	testing.expect(t, !unmatched.state.checkpoint)
+	skip := E.workflow_transition(r, unmatched.state, {action = "defer", decision = height.view.editor.decision}, {}, &env)
+	testing.expect(t, !skip.changed && skip.state.selected != "2.01" && len(r.drafts) == 1)
+	event := E.Workflow_Event{action = "prepare_unknown", field = "2.01"}
+	for host in ([]E.Workflow_Context{{busy = true}, {processing = true}, {reading = true}, {pending = 1}, {formProblem = true}}) {
+		blocked := E.workflow_transition(r, unmatched.state, event, host, &env)
+		testing.expect(t, blocked.error != "" && !blocked.changed)
+	}
+	stale := E.workflow_transition(r, skip.state, event, {}, &env)
+	testing.expect(t, stale.error != "" && !stale.changed)
+	prepared := E.workflow_transition(r, unmatched.state, event, {}, &env)
+	draft := prepared.record.?
+	testing.expect_value(t, prepared.view.editor.decision.status, "unknown")
+	testing.expect_value(t, prepared.view.unknown, 0)
+	testing.expect_value(t, prepared.view.remaining, 31)
+	testing.expect_value(t, len(draft.history), len(r.history))
+	testing.expect(t, !strings.contains(E.export_csv(draft), "\"unknown\""))
+	repeated := E.workflow_transition(draft, prepared.state, event, {}, &env)
+	testing.expect(t, repeated.error != "" && !repeated.changed)
+	approved := E.workflow_transition(draft, prepared.state, {action = "approve", decision = prepared.view.editor.decision, advance = true}, {}, &env)
+	testing.expect_value(t, approved.view.unknown, 1)
+	testing.expect_value(t, approved.view.remaining, 30)
+	testing.expect_value(t, approved.view.confirmed, 1)
+	testing.expect_value(t, approved.view.groups[3].items[0].field, "2.03")
+	c := capture("Diagnosis: Tetralogy of Fallot.")
+	c.documentId = "Later letter"
+	reopened := add(approved.record.?, &env, c)
+	check := E.workflow_transition(reopened, approved.state, {action = "select", field = "2.01"}, {}, &env)
+	testing.expect_value(t, check.view.unknown, 0)
+	denied := E.workflow_transition(reopened, check.state, event, {}, &env)
+	testing.expect(t, denied.error != "" && !denied.changed)
+}
+
 @(test) workflow_conflicts_and_manual_fields_require_deliberate_selection :: proc(t: ^testing.T) {
 	arena: mem.Dynamic_Arena
 	mem.dynamic_arena_init(&arena)
@@ -265,6 +320,89 @@ workflow_case :: proc(env: ^E.Environment) -> (E.Record, E.Workflow_State) {
 	testing.expect_value(t, prepared.view.confirmed, 0)
 	shortened := E.workflow_transition(r, state, {action = "wording", candidateId = c.id, selection = E.Source_Selection{3, E.utf16_length(c.snippet)}}, {}, &env)
 	testing.expect(t, shortened.error != "" && !shortened.changed)
+}
+
+@(test) workflow_linking_a_missed_passage_keeps_the_draft_and_qualifiers :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r := fresh(&env)
+	state := E.Workflow_State{caseId = r.id, selected = "2.01", step = "review"}
+	d := E.Decision{status = "accepted", value = "ALPHA ruled out", reviewer = "SR", note = "Check original"}
+	draft := E.workflow_transition(r, state, {action = "edit", decision = d}, {}, &env)
+	testing.expect_value(t, draft.view.editor.evidenceTarget, "add-more")
+	r = add(draft.record.?, &env, capture("🫀 Test.\r\nNo ALPHA was seen. Another sentence."))
+	view := E.workflow_view(r, state)
+	testing.expect_value(t, view.editor.evidenceTarget, "manual-source-text")
+	testing.expect_value(t, view.editor.decision.value, d.value)
+	id := r.captures[0].id
+	for selection in ([]E.Source_Selection{{0, 0}, {1, 4}, {3, 500}, {8, 7}, {2, 3}}) {
+		failed := E.workflow_transition(r, state, {action = "attach", captureId = id, selection = selection}, {}, &env)
+		testing.expect(t, !failed.changed && failed.control == "manual-source-text" && failed.error != "")
+	}
+	start := E.utf16_length("🫀 Test.\nNo ")
+	event := E.Workflow_Event{action = "attach", captureId = id, selection = E.Source_Selection{start, start+5}}
+	linked := E.workflow_transition(r, state, event, {}, &env)
+	testing.expect_value(t, linked.error, "")
+	updated := linked.record.?
+	editor := linked.view.editor
+	testing.expect_value(t, editor.evidenceTarget, "")
+	testing.expect_value(t, editor.decision.value, d.value)
+	testing.expect_value(t, editor.decision.reviewer, d.reviewer)
+	testing.expect_value(t, editor.decision.note, d.note)
+	testing.expect_value(t, len(editor.decision.evidence), 1)
+	c := updated.candidates[E.candidate_index(updated, editor.decision.evidence[0])]
+	testing.expect_value(t, c.snippet, "No ALPHA was seen.")
+	testing.expect_value(t, c.captureIds[0], id)
+	testing.expect_value(t, linked.view.confirmed, 0)
+	testing.expect_value(t, len(r.drafts[0].evidence), 0)
+	testing.expect(t, !strings.contains(E.export_csv(updated), d.value))
+}
+
+@(test) workflow_manual_choice_never_reuses_a_reason_or_implies_approval :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, state := workflow_case(&env)
+	empty := E.workflow_transition(r, state, {action = "select", field = "2.01"}, {}, &env)
+	editor := empty.view.editor
+	testing.expect(t, editor.choosing && editor.correcting && !editor.canSummarize && !editor.needsReason)
+	testing.expect_value(t, editor.summary, "")
+	d := E.workflow_view(r, state).editor.decision
+	d.reviewer, d.code, d.note = "SR", "010", E.SOURCE_WORDING_NOTE
+	approved := E.workflow_transition(r, state, {action = "approve", decision = d}, {}, &env)
+	original := approved.record.?
+	original_bytes := E.encode(original)
+	for status in ([]string{"unknown", "not_applicable"}) {
+		d.status = status
+		choice := E.workflow_transition(original, state, {action = "outcome", decision = d}, {}, &env)
+		draft := choice.record.?
+		editor = choice.view.editor
+		testing.expect(t, editor.correcting && editor.needsReason && !editor.choosing && !editor.canSummarize)
+		testing.expect(t, editor.decision.note == "" && editor.decision.code == "" && editor.decision.value == "")
+		testing.expect_value(t, editor.decision.evidence[0], d.evidence[0])
+		testing.expect_value(t, editor.unknownReason, "")
+		testing.expect_value(t, len(draft.history), len(original.history))
+		testing.expect(t, !strings.contains(E.export_csv(draft), `"accepted","64.2 kg"`))
+		blocked := E.workflow_transition(draft, choice.state, {action = "approve", decision = editor.decision}, {}, &env)
+		testing.expect(t, blocked.control == "review-note" && !blocked.changed)
+		for marker in ([]string{E.SOURCE_WORDING_NOTE, E.MODEL_NOTE}) {
+			stale := editor.decision
+			stale.note = marker
+			invalid := E.workflow_transition(draft, choice.state, {action = "approval_check", decision = stale}, {}, &env)
+			testing.expect(t, invalid.control == "review-note" && !invalid.changed)
+		}
+		restored := E.workflow_transition(draft, choice.state, {action = "discard"}, {}, &env)
+		testing.expect_value(t, restored.view.editor.decision.note, E.SOURCE_WORDING_NOTE)
+		testing.expect_value(t, restored.view.editor.decision.value, "64.2 kg")
+		testing.expect_value(t, E.encode(original), original_bytes)
+	}
 }
 
 @(test) workflow_filter_outcome_and_completion_are_derived_in_odin :: proc(t: ^testing.T) {
@@ -420,4 +558,109 @@ control_disabled :: proc(view: E.Controls_View, id: string) -> bool {
 	host.formProblem = true
 	view = E.workflow_controls(host)
 	testing.expect(t, control_disabled(view, "approve-next") && control_disabled(view, "export-csv"))
+}
+
+@(test) corrections_require_a_checked_explanation_bound_to_the_decision :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, state := workflow_case(&env)
+	d := E.workflow_view(r, state).editor.decision
+	d.value, d.reviewer = "99 kg", "SR"
+	for action in ([]string{"approval_check", "approve"}) {
+		missing := E.workflow_transition(r, state, {action = action, decision = d, sourceChecked = true}, {}, &env)
+		testing.expect(t, !missing.changed && missing.control == "review-note")
+	}
+	d.note = E.SOURCE_WORDING_NOTE
+	_, problem := E.review_field(r, state.selected, d, &env, true)
+	testing.expect(t, problem != "")
+	d.note = "Fictional test of a reviewer correcting OCR from the original image."
+	unchecked := E.workflow_transition(r, state, {action = "approve", decision = d}, {}, &env)
+	testing.expect(t, !unchecked.changed && unchecked.control == "source-checked")
+	approved := E.workflow_transition(r, state, {action = "approve", decision = d, sourceChecked = true}, {}, &env)
+	testing.expect(t, approved.changed && approved.view.confirmed == 1)
+	checked := approved.record.?
+	index := E.field_index(checked, "2.03")
+	saved, err := E.restore_json(E.encode(checked), dictionary(), &env)
+	testing.expect_value(t, err, "")
+	testing.expect_value(t, saved.fields[index].status, "accepted")
+	checked.fields[index].value = "88 kg"
+	reopened, reopen_err := E.restore_json(E.encode(checked), dictionary(), &env)
+	testing.expect_value(t, reopen_err, "")
+	testing.expect_value(t, reopened.fields[index].status, "unreviewed")
+	testing.expect(t, !strings.contains(E.export_csv(reopened), "88 kg"))
+	testing.expect_value(t, E.measurement_key("001.7200 m"), E.measurement_key("172 cm"))
+	testing.expect(t, E.measurement_key("172 cm") != "" && E.measurement_key("172 cm") != E.measurement_key("172 mm"))
+	testing.expect(t, E.measurement_key("64.2000000000000001 kg") != E.measurement_key("64.2 kg"))
+}
+
+@(test) evidence_search_keeps_context_and_opens_the_newly_linked_view :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, state := workflow_case(&env)
+	r = add(r, &env, capture("🫀 Test.\r\nWeight: 64.2 kg. Further text."))
+	testing.expect_value(t, len(E.find_sources(r, "4.2 kg")), 0)
+	testing.expect_value(t, len(E.find_sources(r, "2 kg")), 0)
+	hits := E.find_sources(r, "64.2 kg")
+	testing.expect_value(t, len(hits), 2)
+	hit := hits[1]
+	testing.expect_value(t, hit.start, E.utf16_length("🫀 Test.\nWeight: "))
+	event := E.Workflow_Event{action = "attach", captureId = hit.captureId, selection = E.Source_Selection{hit.start, hit.end}}
+	link := E.workflow_transition(r, state, event, {}, &env)
+	testing.expect_value(t, link.error, "")
+	testing.expect_value(t, link.view.editor.sourceId, hit.captureId)
+	testing.expect_value(t, link.view.editor.decision.value, "64.2 kg")
+	testing.expect_value(t, E.workflow_view(link.record.?, link.state).editor.sourceId, hit.captureId)
+	for filler in ([]string{"", strings.repeat("Fictional statement. ", 120)}) {
+		text := strings.concatenate({"Planned procedures:\n", filler, "ALPHA intervention."})
+		r2 := add(fresh(&env), &env, capture(text))
+		h := E.find_sources(r2, "ALPHA")[0]
+		quote, err := E.selected_passage(r2, h.captureId, {h.start, h.end})
+		if filler == "" {
+			testing.expect_value(t, quote, text)
+			linked, attach_err := E.attach_evidence(r2, "2.01", h.captureId, quote, &env)
+			testing.expect_value(t, attach_err, "")
+			c := linked.record.candidates[E.candidate_index(linked.record, linked.candidateId)]
+			testing.expect(t, E.contains(c.flags, "Check planned event or risk discussion"))
+		} else {
+			testing.expect(t, err != "" && quote == "")
+		}
+	}
+}
+
+@(test) partial_summary_ignores_filters_and_never_presents_a_draft_as_approved :: proc(t: ^testing.T) {
+	arena: mem.Dynamic_Arena
+	mem.dynamic_arena_init(&arena)
+	defer mem.dynamic_arena_destroy(&arena)
+	context.allocator = mem.dynamic_arena_allocator(&arena)
+	context.temp_allocator = context.allocator
+	env := environment()
+	r, state := workflow_case(&env)
+	state.filter = "evidence"
+	d := E.workflow_view(r, state).editor.decision
+	d.value = "99 kg"
+	r, _ = E.save_draft(r, state.selected, d)
+	r = add(r, &env, capture("Weight: 68 kg."))
+	for request in ([]E.Workflow_Event{{action = "navigate", target = "review"}, {action = "request_review"}}) {
+		blocked := E.workflow_transition(r, state, request, {unreadImage = true}, &env)
+		testing.expect(t, blocked.error != "" && !blocked.navigated && !blocked.state.reviewRequested)
+	}
+	event := E.Workflow_Event{action = "navigate", target = "finish"}
+	for host in ([]E.Workflow_Context{{busy = true}, {processing = true}, {reading = true}, {pending = 1}, {formProblem = true}}) {
+		blocked := E.workflow_transition(r, state, event, host, &env)
+		testing.expect(t, blocked.error != "" && !blocked.navigated)
+	}
+	result := E.workflow_transition(r, state, event, {}, &env)
+	testing.expect(t, result.navigated && result.state.step == "finish" && !result.changed)
+	testing.expect_value(t, len(result.view.rows), 32)
+	testing.expect(t, strings.contains(result.view.outstanding, "1 possible conflict"))
+	testing.expect_value(t, result.view.rows[0].field, "2.03")
+	testing.expect(t, !strings.contains(E.encode(result.view.rows), "99 kg"))
 }

@@ -197,7 +197,16 @@ request_run :: proc "c" () -> uintptr {
 	}
 	if op == "newCase" {
 		record, err := engine.new_case(dictionary, engine.value_string(req["reference"]), engine.value_string(req["procedureDate"]), &env)
+		if _, scoped := req["scope"]; scoped && err == "" {
+			scope: engine.Scope
+			if !decode(req["scope"], &scope) {return respond(nil,"Invalid procedure details.")}
+			record, err = engine.scope_case(record,scope)
+		}
 		return respond(wire_record(record), err)
+	}
+	if op == "streamDocument" {
+		label, err := engine.stream_document(engine.value_string(req["stream"]),engine.value_string(req["name"]))
+		return respond(label,err)
 	}
 	if op == "restoreJSON" {
 		record, err := engine.restore_json(engine.value_string(req["serialized"]), dictionary, &env, images, file_backed)
@@ -292,6 +301,7 @@ request_run :: proc "c" () -> uintptr {
 	case "validateFileMode":
 		record.fileBacked = true
 		return respond(true, engine.check_case(record))
+	case "scopeView": return respond(engine.scope_view(record))
 	case "nextDocumentName":
 		return respond(engine.next_document_name(record))
 	case "addCapture", "validateCapture":

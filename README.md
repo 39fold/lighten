@@ -8,14 +8,14 @@
    GitHub's file toolbar. Save it as `Lighten.html`.
 2. Open the saved file in desktop Chrome or Edge. OCR runs offline; no
    installation or account is needed.
-3. Enter a fictional case reference and choose **Open case**. For a quick demo,
-   choose **Use screenshots instead → Try fictional operation image**.
-4. To read your own documents, share their window, confirm the view and case,
-   then choose **Start automatic reading** and scroll. Use **Change document**
-   before switching documents. You can also paste or choose screenshots.
-5. Choose **Continue to review**, check passages against their source images,
-   and approve or correct each value. Save your case before closing; export CSV
-   for manual transfer.
+3. Choose **Try a one-page demo**, confirm the fictional case and choose
+   **Read screenshot**. Check the proposed weight against the original image.
+   Enter your initials to **Approve & next**, or choose **Change** or **Defer**.
+4. For a longer review, close the demo and choose **Try the full fictional case**.
+   Add letters and ward notes with the **Fictional record** picker. Check the
+   timeline and collection gaps before choosing **Continue to review**.
+5. Save the case before closing. Only approved values appear in the draft CSV.
+   Use fictional material only. Downloads are unencrypted.
 
 This is an **experimental** demo. Only captured views are read, so check for
 missed text when scrolling. Unsaved work is lost on closing. The HTML includes

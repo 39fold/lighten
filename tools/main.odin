@@ -121,7 +121,11 @@ render_app :: proc() -> string {
 	verify_vendor()
 	dict := dictionary()
 	worker_source := read("src/vendor/ocr.worker.js")
-	assets := struct {build: string, dictionary: E.Dictionary, workerSource, engineWasm: string}{project_version(), dict, worker_source, base64.encode(transmute([]byte)read(".build/engine.wasm"))}
+	pages: []string
+	for page in ([]int{4,25,32,33,34,35,43}) {
+		pages = E.add(pages, base64.encode(transmute([]byte)read(fmt.aprintf("tests/fixtures/synthetic-screenshots/page-%02d.png",page))))
+	}
+	assets := struct {demoPages: []string, build: string, dictionary: E.Dictionary, workerSource, engineWasm: string}{pages,project_version(), dict, worker_source, base64.encode(transmute([]byte)read(".build/engine.wasm"))}
 	bundles := []struct {name, value: string}{
 		{"styles", read("src/styles.css")},
 		{"brand_mark", base64.encode(transmute([]byte)read("src/brand/mark.svg"))},

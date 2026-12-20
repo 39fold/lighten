@@ -246,12 +246,18 @@ decision_problem :: proc(record: Record, field: string, d: Decision, confirming:
 		return {}
 	}
 	if d.status == "accepted" {
-		if model_decision_stale(record, d.note) {return {"This model draft predates changed evidence. Run interpretation again, or review/correct the value manually and remove its old model request note.", "review-note"}}
 		if trim(d.value) == "" {
 			return {"Enter a reviewed value.", "value"}
 		}
 		if len(d.evidence) == 0 {
-			return {"Select a source passage or attach one manually.", "candidates"}
+			for c in record.candidates {
+				if c.field == field {return {"Tick Keep as evidence on the passage that supports your value.", "candidates"}}
+			}
+			if len(record.captures) == 0 {return {"Capture a screenshot showing your value or defer this field.", "add-more"}}
+			return {"Your value is still a draft. Highlight the supporting sentence, then choose Link selected text.", "manual-source-text"}
+		}
+		if size_field(field) && !valid_size_value(d.value) {
+			return {"Name the device or structure and enter one positive size in mm. Use a decimal point for fractions.", "value"}
 		}
 		if field == "2.03" || field == "2.03b" {
 			pattern := `^\s*([0-9]+(?:\.[0-9]+)?)\s*kg\s*$` if field == "2.03" else `^\s*([0-9]+(?:\.[0-9]+)?)\s*(?:cm|m)\s*$`

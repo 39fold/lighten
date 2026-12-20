@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <link
       rel="icon"
@@ -13,41 +13,39 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; img-src data: blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Lighten · Review with evidence</title>
+    <title>Lighten · Read, find and understand</title>
     <style>
 {{styles}}
 </style>
   </head>
-  <body>
+  <body spellcheck="false" translate="no">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header>
       <div class="brand">
         <img class="brand-mark" src="data:image/svg+xml;base64,{{brand_mark}}" width="84" height="66" alt="" />
         <div>
           <h1>Lighten</h1>
-          <p class="brand-caption">Read alongside. Review with evidence.</p>
+          <p class="brand-caption">Read, find and understand. Locally.</p>
         </div>
       </div>
-      <div class="privacy">
-        <strong>Processed locally in your browser</strong
-        ><span>No internet required · No uploads · No telemetry</span>
+      <div class="privacy"><strong>Offline OCR</strong><span>Optional local AI</span></div>
+      <div class="reader-settings">
+        <label class="theme-picker">Theme<select id="theme" autocomplete="off"><option value="dark" selected>Dark</option><option value="light">Light</option></select></label>
       </div>
     </header>
     <main id="main">
+      <noscript><p class="error">Lighten needs JavaScript and WebAssembly enabled.</p></noscript>
+      <section id="audit-app" aria-label="NCHDA example workflow">
       <p class="pilot-note"><strong>Synthetic-data proof of concept.</strong> Not validated for clinical use or real patient/personal data.</p>
-      <noscript
-        ><div class="error">
-          This app needs JavaScript and WebAssembly enabled. Nothing is
-          uploaded.
-        </div></noscript
-      >
       <nav class="steps" aria-label="Workflow">
         <button id="step-open" aria-current="step">
           <span>1</span> Open case</button
         ><button id="step-capture" disabled>
-          <span>2</span> Collect evidence</button
+          <span>2</span> Read records</button
         ><button id="step-review" disabled>
-          <span>3</span> Review, approve and save
+          <span>3</span> Check findings</button
+        ><button id="step-finish" disabled>
+          <span>4</span> Summary
         </button>
       </nav>
       <div id="notice" class="notice" role="status" aria-live="polite">
@@ -73,13 +71,23 @@
         <div><strong id="case-info"></strong><span id="save-state"></span></div>
         <button id="reset">Close case</button>
       </section>
+      <details id="case-map" class="card" hidden>
+        <summary id="coverage"></summary>
+        <p id="scope-summary"></p>
+        <ol id="timeline"></ol>
+        <p class="muted">Check both streams before transfer. Counts cover retained views only. A document may describe events outside its own dates. Open a source to check.</p>
+        <div id="source-index"></div>
+      </details>
       <section id="open-panel" class="card" aria-labelledby="case-heading">
         <h2 id="case-heading" tabindex="-1">Open a case</h2>
-        <p>
-          Collect evidence for one patient and one procedure. Check each value
-          before confirming it.
-        </p>
-        <form id="case-form">
+        <p>Collect evidence from documents on screen, then check each suggested value against its source.</p>
+        <div class="start-actions">
+          <button id="quick-demo" class="primary" type="button">Try a one-page demo</button>
+          <label class="file-button">Open saved case<input id="restore" type="file" accept="application/json,.json,.lighten.evidence" /></label>
+        </div>
+        <details id="start-options">
+          <summary>Start a new case</summary>
+        <form id="case-form" autocomplete="off">
           <div class="row">
             <label
               >Case reference<input
@@ -93,34 +101,25 @@
               ><input id="procedure-date" type="date"
             /></label>
           </div>
-          <button id="new-case" class="primary" type="submit">Open case</button>
+          <details id="plan">
+            <summary>Procedure timeline and review period</summary>
+            <p class="muted">Choose one target. Include earlier procedures for context. Leave unknown dates blank. Start a separate case for another target.</p>
+            <div id="procedures">
+              <div class="row">
+                <label><input type="radio" name="target" checked /> Target</label>
+                <label>Procedure for date above<input class="procedure-name" maxlength="100" /></label>
+              </div>
+            </div>
+            <button id="add-procedure" type="button">Add another procedure</button>
+            <div class="row">
+              <label>Record start<input type="date" id="review-start" /></label>
+              <label>Follow-up through<input type="date" id="review-end" /></label>
+            </div>
+          </details>
+          <button id="new-case" class="primary" type="submit">Start collecting</button>
         </form>
-        <div class="divider">or continue earlier work</div>
-        <label class="file-button"
-          >Open saved case file<input
-            id="restore"
-            type="file"
-            accept="application/json,.json,.lighten.evidence"
-        /></label>
-        <p class="muted">
-          Your case stays in this page until you download it. No account,
-          installation or server is needed.
-        </p>
-        <details>
-          <summary>What will I get?</summary>
-          <p>
-            A draft spreadsheet containing 32 dictionary fields and their review
-            status, plus a case file you can reopen with all source images and
-            unfinished edits. Use the spreadsheet to check and transfer reviewed
-            values into your usual database. It is not a validated NICOR
-            submission file.
-          </p>
-          <p>
-            This pilot reads narrative screenshots. It finds relevant passages
-            and suggests some measurements. You confirm the values and codes.
-            Try the included fictional operation image first.
-          </p>
         </details>
+        <button id="demo-start" type="button">Try the full fictional case</button>
       </section>
       <section
         id="capture-panel"
@@ -130,26 +129,31 @@
       >
         <div class="section-heading">
           <div>
-            <h2 id="capture-heading" tabindex="-1">Collect evidence</h2>
-            <p>
-              Read and scroll while evidence collects. When ready, continue to review; pending reads will finish first.
-            </p>
+            <h2 id="capture-heading" tabindex="-1">Read records</h2>
           </div>
-          <button id="go-review" class="primary">
+          <button id="go-review">
             <span id="review-action">Continue to review</span> <span id="capture-count"></span> →
           </button>
         </div>
-        <div class="capture-layout">
-          <div>
-            <details id="sharing-options" open>
-              <summary>Read as you scroll</summary>
+        <div class="row">
+          <label id="demo-picker" hidden>Fictional record<select id="demo-page">
+            <option value="">Choose a page to read…</option>
+            <option data-date="2018-06-18" data-stream="Letter" data-relation="historical">01 · Referral letter</option>
+            <option data-date="2023-08-17" data-stream="Other" data-relation="historical">22 · Catheter intervention</option>
+            <option data-date="2025-04-07" data-stream="Other" data-relation="preprocedure">29 · Pre-operative review</option>
+            <option data-date="2025-04-29" data-stream="Other" data-relation="procedure">30 · Operation note</option>
+            <option data-date="" data-stream="Ward" data-relation="postprocedure">31 · ICU and ward progress (29 Apr–8 May)</option>
+            <option data-date="2025-05-08" data-stream="Ward" data-relation="postprocedure">32 · Discharge summary</option>
+            <option data-date="2026-11-28" data-stream="Other" data-relation="unknown">40 · Longitudinal summary</option>
+          </select></label>
+        </div>
+        <div id="capture-methods">
+            <label class="file-button primary">Choose screenshot<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+            <span class="muted">Or paste a screenshot.</span>
+            <details id="sharing-options">
+              <summary>Share a window and read as you scroll</summary>
               <p class="muted">
-                Choose a window, check its proposed view and case, then start reading.
-                The live view follows your scrolling and OCR collects changed views
-                automatically. Returning to an unchanged view skips another read.
-                New or changed views are still read. Adjust the area or
-                add document details only when needed. Keep this window visible;
-                choose Change document before reading a different document.
+                Choose a window and confirm what Lighten should read. Keep Lighten visible as you scroll. Choose Change document before switching documents.
               </p>
               <div class="row">
                 <button id="share-screen" class="primary">Choose window to share</button
@@ -179,31 +183,78 @@
                 </details>
                 <label class="check"><input id="region-confirm" type="checkbox" /><span>I checked that this view is readable, belongs to <strong id="sharing-case-name">this case</strong> and shows the document I want to read.</span></label>
               </div>
-              <div class="row session-buttons">
+              <div id="session-buttons" class="row session-buttons" hidden>
                 <button id="start-session" class="primary" disabled>Start automatic reading</button>
                 <button id="pause-session" disabled>Pause collection</button>
                 <button id="resume-session" disabled>Resume collection</button>
                 <button id="change-document" disabled>Change document</button>
+                <button id="snapshot" disabled>Take screenshot of this view</button>
+                <button id="capture-now" disabled>Read this view now</button>
               </div>
             </details>
-            <details id="image-options">
-            <summary>Use screenshots instead</summary>
-            <label class="file-button"
-              >Choose screenshot<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-            <button id="synthetic-example">Try fictional operation image</button>
-            <button id="snapshot" disabled>Take snapshot of selected view</button>
-            <button id="capture-now" disabled>Read this view now (optional)</button>
-            <p class="muted">Read this view now also lets you retry a previously read view.</p>
-            <button id="discard-pending" disabled>Discard waiting image</button>
-            <p class="muted">Discard removes only the waiting image. Captured evidence and review edits are kept.</p>
-            <div id="image-placeholder" class="placeholder">
-              Your screenshot will appear here.
-            </div>
+            <video id="screen-video" autoplay muted playsinline hidden></video>
+          </div>
+          <form id="capture-form" autocomplete="off">
+            <div class="capture-layout">
+              <section id="image-options" aria-labelledby="pending-heading" hidden>
+                <h3 id="pending-heading">Check screenshot</h3>
             <img
               id="pending-image"
               alt="Screenshot waiting to be read"
               hidden
             />
+              </section>
+              <div id="capture-actions">
+            <label id="stream-entry" hidden>Reading from<select id="source-stream"><option value="">Unspecified</option><option value="Letter">Clinical letters</option><option value="Ward">Ward notes</option><option value="Other">Other records</option></select></label>
+            <details id="source-details">
+            <summary>Document details</summary>
+
+            <label
+              >Document name<input
+                id="document-id"
+                maxlength="160"
+                placeholder="e.g. Operation note, 29 April 2025"
+                autocomplete="off"
+                required
+            /></label>
+            <p class="muted">
+              Use the same name for screenshots of one document. Give a different document its own name.
+            </p>
+            <div class="row">
+              <label
+                >Document date <span class="optional">if known</span
+                ><input id="document-date" type="date" /></label
+              ><label
+                >When does this document apply?<select id="relation">
+                  <option value="unknown">Not specified</option>
+                  <option value="historical">Earlier history</option>
+                  <option value="preprocedure">Before this procedure</option>
+                  <option value="procedure">This procedure</option>
+                  <option value="postprocedure">After this procedure</option>
+                </select></label
+              >
+            </div>
+            </details>
+            <label id="manual-case-check" class="check"
+              ><input id="same-patient" type="checkbox" /><span
+                >I checked that this screenshot belongs to
+                <strong id="confirm-case-name">this case</strong>.</span
+              ></label
+            >
+            <label id="keep-collecting" class="check" hidden><input id="stay-capture" type="checkbox" checked />Keep collecting after each screenshot</label>
+            <button id="run-ocr" class="primary" type="submit" disabled>
+              Read screenshot</button>
+            <button id="discard-pending" type="button" hidden>Discard screenshot</button>
+            <progress
+              id="ocr-progress"
+              max="1"
+              value="0"
+              aria-label="Reading screenshot"
+              hidden
+            ></progress>
+            <p id="ocr-status" class="muted" role="status">
+              Check the screenshot before reading.
+            </p>
             <details id="crop-options" hidden>
               <summary>Crop image (optional)</summary>
               <p class="muted">
@@ -235,78 +286,29 @@
                     type="number"
                     min="1"
                     value="600" /></label
-                ><button id="apply-crop">Apply crop</button>
+                ><button id="apply-crop" type="button">Apply crop</button>
               </div>
             </details>
-            </details>
-            <video id="screen-video" autoplay muted playsinline hidden></video>
-          </div>
-          <form id="capture-form">
+              </div>
+            </div>
+          </form>
             <section id="live-evidence" aria-labelledby="live-evidence-heading" hidden>
               <h3 id="live-evidence-heading">Latest extracted passages</h3>
               <p id="live-summary" class="muted" role="status"></p>
               <div id="live-findings"></div>
             </section>
-            <details id="source-details">
-            <summary>Document details (optional for shared reading)</summary>
-            <label
-              >Document name<input
-                id="document-id"
-                maxlength="160"
-                placeholder="e.g. Operation note, 29 April 2025"
-                autocomplete="off"
-                required
-            /></label>
-            <p class="muted">
-              Shared documents receive a unique label. Add a title or date if known.
-              Keep the same label for one document; choose Change document for another.
-            </p>
-            <div class="row">
-              <label
-                >Document date <span class="optional">if known</span
-                ><input id="document-date" type="date" /></label
-              ><label
-                >When does this document apply?<select id="relation">
-                  <option value="unknown">Not specified</option>
-                  <option value="historical">Earlier history</option>
-                  <option value="preprocedure">Before this procedure</option>
-                  <option value="procedure">This procedure</option>
-                  <option value="postprocedure">After this procedure</option>
-                </select></label
-              >
-            </div>
-            </details>
-            <label id="manual-case-check" class="check"
-              ><input id="same-patient" type="checkbox" /><span
-                >I checked that this image or reading session belongs to
-                <strong id="confirm-case-name">this case</strong>.</span
-              ></label
-            >
-            <button id="run-ocr" class="primary" type="submit" disabled>
-              Read screenshot locally</button
-            ><progress
-              id="ocr-progress"
-              max="1"
-              value="0"
-              aria-label="Reading screenshot"
-              hidden
-            ></progress>
-            <p id="ocr-status" class="muted" role="status">
-              Choose or paste a screenshot to begin.
-            </p>
-          </form>
-        </div>
         <div id="reading-status" class="session-status" role="status" aria-live="polite">Collection is stopped. Sharing a window alone does not read it.</div>
-        <p class="pilot-note"><strong>Next: review your evidence.</strong> Choose <strong>Continue to review</strong> above, check a source and value, then choose <strong>Approve &amp; next</strong> for each field. Collection and suggestions remain provisional. Lighten has no database connection and never writes to an EPR or audit database.</p>
-        <button id="go-review-bottom" class="primary" type="button">Continue to review →</button>
-        <p id="case-capacity" class="muted"></p>
+        <button id="go-review-bottom" type="button">Continue to review →</button>
+        <details id="collection-gaps" hidden><summary>Collection interruptions — revisit these views</summary><ul id="gap-list"></ul></details>
+        <details id="capture-settings">
+          <summary>Collection details</summary>
+          <p id="case-capacity" class="muted"></p>
         <details id="evidence-file-options">
           <summary>Long sessions: optional local evidence file</summary>
           <p>Choose a local file explicitly to keep older source images out of RAM. It stores provisional evidence, not database entries. Save the case before closing; only completed checkpoints can be reopened. Browser support and device policy may limit this option.</p>
           <button id="choose-evidence-file" type="button">Choose local evidence file</button>
           <p id="evidence-file-status" class="muted" role="status">Memory-only collection is limited to 80 captured views. No evidence file has been enabled.</p>
         </details>
-        <details id="collection-gaps" hidden><summary>Collection interruptions — revisit these views</summary><ul id="gap-list"></ul></details>
         <details id="capture-list">
           <summary>
             Images already added <span id="capture-list-count"></span>
@@ -314,50 +316,43 @@
           <div id="captures"></div>
           <button id="more-captures" type="button" hidden>Show 50 more captured views</button>
         </details>
+        </details>
       </section>
       <section id="review-panel" aria-labelledby="review-heading" hidden>
-        <div class="card record-heading">
-          <div>
-            <h2 id="review-heading" tabindex="-1">
-              Review, approve and save
-            </h2>
-            <p id="progress-text"></p>
-            <progress id="review-progress" value="0" max="32" aria-label="Fields with an approved review decision"></progress>
-            <p class="muted">
-              Check the source, then Approve, Change or Defer each field.
-              Capture boundaries may omit qualifiers; inspect adjacent views when needed.
-            </p>
-          </div>
-          <div class="download-actions">
-            <button id="save-session" class="primary">
-              Download case to continue later</button
-            ><button id="export-csv">Download draft spreadsheet</button>
-          </div>
-          <p id="download-help" class="muted">
-            The case file keeps images and unfinished edits. The spreadsheet
-            contains confirmed values; unfinished fields stay blank.
-          </p>
-          <label id="download-ack-row" class="check" hidden
-            ><input id="download-ack" type="checkbox" /><span
-              >I checked that my case file finished downloading.</span
-            ></label
-          >
+        <div class="review-heading">
+          <h2 id="review-heading" tabindex="-1">Check findings</h2>
+          <button id="go-finish" type="button">Summary &amp; transfer →</button>
+          <p id="progress-text"></p>
+          <progress id="review-progress" value="0" max="32" aria-label="Fields with an approved review decision"></progress>
         </div>
-        <p id="review-guidance" class="review-guidance"></p>
         <details id="interpretation-options" class="card">
-          <summary>Interpret collected text with your local Ollama server (optional)</summary>
+          <summary>Optional local model interpretation</summary>
           <p>Export a text-only request, run the optional Lighten Odin tool through your configured SSH tunnel, then import its result here. This step sends the selected case text to that server; OCR and normal review stay in this browser. Nothing is sent automatically.</p>
           <p>The model proposes findings and a dated evidence narrative. Its claims can be wrong. Check all source images, chronology and qualifiers; no field or code is approved by importing a result.</p>
           <label class="check"><input id="interpretation-synthetic" type="checkbox" /><span>This case contains fictional/synthetic material only.</span></label>
+          <details><summary>How to run the separate local tool</summary>
+            <p>Only use a permitted local server. The request contains all OCR text and document names. Keep the request, result and optional checkpoints in a private local folder. Files are not encrypted by Lighten.</p>
+            <ol><li>Export and rename the request to <code>request.json</code>.</li>
+            <li>From that folder use the installed tool with your configured tunnel port and model. Add <code>--resume</code> to save batch files and repeat the same command after interruption.</li></ol>
+            <code>lighten-tools interpret --synthetic --endpoint http://127.0.0.1:11434 --model MODEL --input request.json --output result.json</code>
+            <p>Import only the final result.json. If the tool is unavailable, continue manual review.</p>
+          </details>
           <button id="interpretation-export" type="button">Export interpretation request</button>
           <label class="file-button">Import interpretation result<input id="interpretation-import" type="file" accept="application/json,.json" /></label>
-          <p class="muted">Use the optional tool's <code>interpret</code> command with an explicit loopback endpoint, installed model and <code>--synthetic</code>. The complete request is limited to 16 KB and is never silently truncated. New captured text requires a fresh interpretation. Save the case to retain imported proposals.</p>
+          <p class="muted">Use the optional tool's <code>interpret</code> command with an explicit loopback endpoint, installed model and <code>--synthetic</code>. Up to 128 KB total, in batches of at most 16 KB each. Each view must fit one batch. Compare proposals across batches manually. Review dates are for your checks and do not filter text. New captured text requires a fresh interpretation. Save the case to retain imported proposals.</p>
         </details>
-        <div id="review-complete" class="review-guidance" tabindex="-1" hidden>
-          <strong>Every field has a review decision.</strong>
-          <p>Save the case to keep your evidence and decisions. Download the draft spreadsheet when ready to transfer reviewed values.</p>
-        </div>
-        <div class="review-layout">
+        <details id="review-tools" class="card">
+          <summary>Find a field</summary>
+        <section id="worklist" tabindex="-1" class="review-guidance" aria-label="Outstanding fields">
+          <div id="pass-end" hidden>
+            <h3>End of this review pass</h3>
+            <p>Unmatched fields are still open. Choose one below or check them in order. Revisit deferred decisions from the list.</p>
+            <button type="button" id="pass-finish" class="primary">View summary</button>
+            <button type="button" id="check-unmatched">Check unmatched fields</button>
+          </div>
+          <div id="review-groups"></div>
+          <p id="review-guidance"></p>
+        </section>
           <details id="field-navigation" class="card record-table-panel">
             <summary>Browse all fields or revisit a decision</summary>
             <label
@@ -387,6 +382,12 @@
               </table>
             </div>
           </details>
+        </details>
+        <div id="review-complete" class="review-guidance" tabindex="-1" hidden>
+          <strong>Every field has a review decision.</strong>
+          <p>Save the case to keep your evidence and decisions. Download the draft spreadsheet when ready to transfer reviewed values.</p>
+        </div>
+        <div class="review-layout">
           <section
             id="field-editor"
             class="card"
@@ -402,93 +403,107 @@
             <div class="evidence-layout">
               <section aria-label="Source evidence">
                 <div class="section-heading">
-                  <h4>Original image</h4>
-                  <button id="enlarge-source" disabled>Enlarge image</button>
+                  <h4>Source evidence</h4>
+                  <button id="enlarge-source" type="button" aria-describedby="review-source-name" disabled>Enlarge original</button>
                 </div>
                 <p id="review-source-name" class="muted">
-                  Select a source passage below.
+                  Select a source passage.
                 </p>
-                <div class="source-frame"><img id="review-source-image" alt="" hidden /><canvas id="review-source-overlay" aria-hidden="true"></canvas></div>
-                <p id="highlight-status" class="muted">Check the original image; OCR highlights are approximate.</p>
+                <details id="original-preview" open>
+                  <summary>Original image preview</summary>
+                  <div id="review-source-frame" class="source-frame"><img id="review-source-image" alt="" hidden /><canvas id="review-source-overlay" aria-hidden="true"></canvas></div>
+                  <p id="highlight-status" class="muted">Check the original image; OCR highlights are approximate.</p>
+                </details>
+                <h4>Source passages</h4>
                 <div id="candidates" class="candidates" tabindex="-1"></div>
                 <details id="manual-evidence">
-                  <summary>Attach a source the search missed</summary>
-                  <p class="muted">
-                    Choose an image and copy the relevant passage from its
-                    extracted text. Enter any correction in the reviewed value
-                    after checking the original image.
+                  <summary>Link a screenshot passage</summary>
+                  <label>Which screenshot shows the value?
+                    <select id="manual-capture"></select>
+                  </label>
+                  <p id="search-result" role="status"></p>
+                  <button id="view-manual-source" type="button">Check original screenshot</button>
+                  <label>Highlight the supporting sentence
+                    <textarea id="manual-source-text" rows="7" readonly
+                      aria-describedby="manual-instructions"></textarea>
+                  </label>
+                  <p id="manual-instructions" class="muted">
+                    Drag across the text or use Shift and the arrow keys. Include dates, units and words such as “no” or “possible”.
                   </p>
-                  <label
-                    >Source image<select id="manual-capture"></select></label
-                  ><button id="view-manual-source">
-                    Show this source image</button
-                  ><label
-                    >Extracted text<textarea
-                      id="manual-source-text"
-                      rows="5"
-                      readonly
-                    ></textarea></label
-                  ><label
-                    >Supporting passage<textarea
-                      id="manual-quote"
-                      rows="3"
-                      maxlength="2000"
-                    ></textarea></label
-                  ><button id="attach-source">
-                    Attach passage to this field
-                  </button>
+                  <button id="attach-source" type="button" class="primary">Link selected text</button>
+                  <p class="muted">Missing text? Defer this field and collect a clearer screenshot.</p>
                 </details>
               </section>
-              <form id="review-form">
-                <h4>Field proposal</h4>
+              <form id="review-form" autocomplete="off">
+                <h4 id="decision-heading">Decision</h4>
                 <p id="proposal-summary" class="proposal-summary" tabindex="-1"></p>
+                <details id="withdrawn-entry" hidden>
+                  <summary>Earlier entry for comparison (unapproved)</summary>
+                  <p id="earlier-entry"></p>
+                </details>
                 <div id="proposal-details" class="muted"></div>
                 <fieldset id="proposal-options" hidden>
                   <legend>Values prepared from the evidence</legend>
                   <div id="proposal-rows"></div>
                 </fieldset>
-                <p class="muted">Approve confirms this field. Change corrects it or records Unknown with a reason.</p>
                 <div id="correction-editor" hidden>
-                <h4>Correct this decision</h4>
-                <label
-                  >Review outcome<select id="decision">
-                    <option value="unreviewed">Still reviewing</option>
-                    <option value="accepted">Value awaiting my approval</option>
-                    <option value="unknown">
-                      Unknown / insufficient information
-                    </option>
-                    <option value="not_applicable">Not applicable</option>
-                  </select></label
-                >
-                <label
-                  >Reviewed value<textarea
-                    id="value"
-                    rows="3"
-                    maxlength="2000"
-                    aria-describedby="value-help"
-                    placeholder="Check the original image, then enter the value"
-                  ></textarea>
-                </label>
-                <p id="value-help" class="muted"></p>
-                <details id="coding-details">
-                  <summary>Code and decision note</summary>
-                  <label
-                    >Reviewed code <span class="optional">optional</span
-                    ><input id="code" maxlength="2000" autocomplete="off"
-                  /></label>
-                  <p class="muted">
-                    Dictionary hints are provisional. Verify codes against your
-                    audit definitions.
-                  </p>
-                  <label
-                    >Decision note<textarea
-                      id="review-note"
-                      rows="3"
-                      maxlength="2000"
-                    ></textarea>
-                  </label>
-                </details>
+                  <fieldset id="decision" tabindex="-1">
+                    <legend>What can you record?</legend>
+                    <label>
+                      <input id="choose-value" type="radio" name="outcome" value="accepted" />
+                      <span>Enter a value <small>I can support it with a source passage.</small></span>
+                    </label>
+                    <label>
+                      <input id="choose-unknown" type="radio" name="outcome" value="unknown" />
+                      <span>Unknown <small>I checked the records and still can’t tell.</small></span>
+                    </label>
+                    <label>
+                      <input id="choose-na" type="radio" name="outcome" value="not_applicable" />
+                      <span>Not applicable <small>The audit rules exclude this field for this case.</small></span>
+                    </label>
+                  </fieldset>
+                  <span id="decision-feedback" class="sr-only" role="status" aria-atomic="true"></span>
+                  <div id="value-entry" hidden>
+                    <label id="single-value">Value from the record
+                      <textarea id="value" rows="2" maxlength="2000" aria-required="true"
+                        aria-describedby="value-help evidence-help"></textarea>
+                    </label>
+                    <div id="size-entry" class="row" hidden>
+                      <label><span id="size-label"></span>
+                        <input id="size-name" maxlength="2000" aria-required="true" aria-describedby="value-help" />
+                      </label>
+                      <label>Size (mm)
+                        <input id="size-amount" inputmode="decimal" maxlength="2000" aria-required="true" aria-describedby="value-help" />
+                      </label>
+                    </div>
+                    <p id="value-help" class="muted"></p>
+                    <details id="coding-details">
+                      <summary>Optional code and note</summary>
+                      <label>Reviewed code
+                        <input id="code" maxlength="2000" autocomplete="off" />
+                      </label>
+                      <p class="muted">Verify codes against your audit definitions. Dictionary hints are provisional.</p>
+                      <label id="note-entry">
+                        <span id="note-label">Decision note (optional)</span>
+                        <textarea id="review-note" rows="2" maxlength="2000"></textarea>
+                      </label>
+                    </details>
+                  </div>
+                  <div id="reason-entry" hidden>
+                    <div id="quick-unknown" hidden>
+                      <button type="button" id="prepare-unknown" aria-describedby="unknown-reason">Use suggested reason</button>
+                      <p id="unknown-reason" class="muted"></p>
+                    </div>
+                  </div>
                 </div>
+                <div id="correction-check" class="review-guidance" hidden>
+                  <strong>Check the source before approving</strong>
+                  <p id="discrepancy" role="status"></p>
+                  <button type="button" id="check-original">View linked original</button>
+                  <div id="correction-reason"></div>
+                  <label class="check"><input type="checkbox" id="source-checked" /><span id="source-check-label"></span></label>
+                </div>
+                <button id="search-value" type="button" hidden>Find this value in screenshots</button>
                 <div id="reviewer-entry"><label
                   >Reviewer initials<input
                     id="reviewer"
@@ -496,29 +511,60 @@
                     autocomplete="off"
                     aria-describedby="reviewer-help"
                 /></label>
-                <p id="reviewer-help" class="muted">Enter once; reused for the next fields in this case.</p></div>
+                <p id="reviewer-help" class="muted">Reused for this case only.</p></div>
                 <p id="reviewer-summary" class="muted" hidden></p>
                 <button id="change-reviewer" type="button" aria-expanded="false" aria-controls="reviewer-entry" hidden>Change initials</button>
-                <p id="field-save-hint" class="muted">
-                  Edits are kept in this page and in case downloads. Confirm the
-                  field to include its value in the spreadsheet.
-                </p>
+                <p id="field-save-hint" class="muted"></p>
+                <p id="evidence-help" hidden></p>
                 <div class="approval-actions">
+                <button id="find-evidence" class="primary" type="button" aria-describedby="evidence-help" hidden></button>
                 <button id="approve-next" class="primary" type="submit">Approve &amp; next →</button>
                 <button id="change-proposal" type="button" aria-expanded="false" aria-controls="correction-editor">Change</button>
-                <button id="confirm-field" type="submit">
-                  Approve this field</button
-                ><button id="discard-edit" type="button" hidden>
-                  Discard unconfirmed edit</button
-                ><button id="next-field" type="button">
-                  Defer →
-                </button>
+                <button id="next-field" type="button">Defer</button>
                 </div>
+                <details id="field-actions">
+                  <summary>More actions</summary>
+                  <button id="confirm-field" type="submit">Approve and stay on this field</button>
+                  <button id="discard-edit" type="button" hidden>Discard unconfirmed edit</button>
+                </details>
               </form>
             </div>
           </section>
         </div>
-        <button id="add-more">← Collect more evidence</button>
+        <button id="add-more" type="button">Collect more evidence</button>
+      </section>
+      <section id="finish-panel" aria-labelledby="finish-heading" hidden>
+        <h2 id="finish-heading" tabindex="-1">Summary &amp; manual transfer</h2>
+        <div class="card">
+          <strong id="finish-progress"></strong>
+          <p id="finish-open"></p>
+          <ul id="finish-checks" class="field-warnings"></ul>
+          <button type="button" id="finish-read">Return to records</button>
+          <button type="button" id="finish-review">Return to review</button>
+        </div>
+        <div id="finish-actions"></div>
+        <p>Choose a field to check its evidence. Verify codes against the audit definitions before manual transfer. Nothing is submitted to NICOR.</p>
+        <div id="finish-table" class="finish-table" tabindex="0" role="region" aria-label="Review decisions">
+          <table>
+            <thead><tr><th>Field</th><th>Approved value or reason</th><th>Review status</th></tr></thead>
+            <tbody id="finish-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="downloads" class="review-footer" aria-label="Save and export" hidden>
+          <div class="download-actions">
+            <button id="save-session" class="primary">
+              Save case</button
+            ><button id="export-csv">Export draft CSV</button>
+          </div>
+          <p id="download-help" class="muted">
+            Save the case to keep images and unfinished work. The draft CSV leaves unapproved values blank.
+          </p>
+          <label id="download-ack-row" class="check" hidden
+            ><input id="download-ack" type="checkbox" /><span
+              >I checked that my case file finished downloading.</span
+            ></label
+          >
       </section>
       <footer>
         <p>
@@ -532,8 +578,7 @@
           <summary>Privacy, compatibility and audit scope</summary>
           <p>
             Images and extracted text are processed inside this browser. This
-            app makes no network requests, uses no analytics or telemetry, and
-            does not upload data. Your case is kept in page memory until you
+            audit workflow makes no model connections. Your case is kept in page memory until you
             download a file. Downloads and the clipboard are managed by your
             browser and operating system.
           </p>
@@ -554,6 +599,7 @@
           <p id="build-info" class="muted"></p>
         </details>
       </footer>
+      </section>
       <details class="card">
         <summary>Third-party licences</summary>
         <pre>

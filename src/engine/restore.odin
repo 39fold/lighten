@@ -203,6 +203,7 @@ restore_json :: proc(serialized: string, dictionary: Dictionary, env: ^Environme
 	if trim(record.reference) == "" || !valid_date(record.procedureDate) {
 		return {}, "Invalid case reference or procedure date."
 	}
+	if _, problem := scope_from(record); problem != "" {return {}, problem}
 	record.reference = trim(record.reference)
 	ids := make(map[string]bool)
 	for &c in record.captures {
@@ -246,6 +247,7 @@ restore_json :: proc(serialized: string, dictionary: Dictionary, env: ^Environme
 		c.captureIds = refs
 	}
 	expected := dictionary_fields(dictionary)
+	model := current_model(record)
 	ids = make(map[string]bool)
 	for &f in record.fields {
 		if ids[f.field] {
@@ -266,7 +268,8 @@ restore_json :: proc(serialized: string, dictionary: Dictionary, env: ^Environme
 		if err := validate_decision(record, f.field, as_decision(f), false); err != "" {
 			return {}, err
 		}
-		if err := validate_decision(record, f.field, as_decision(f), true); err != "" {
+		if f.status == "unreviewed" {continue}
+		if problem := stored_approval_problem(record, f, &model); problem.message != "" {
 			if f.status == "accepted" {
 				f.status = "unreviewed"
 			} else {
@@ -284,6 +287,8 @@ restore_json :: proc(serialized: string, dictionary: Dictionary, env: ^Environme
 			return {}, err
 		}
 	}
+	record.drafts = reopen_conflicting_drafts(record, record.candidates)
+	record.drafts = reopen_model_drafts(record, &model)
 	for event in record.history {
 		entry := object(event)
 		if value_string(entry["action"]) != "model_interpretation" {continue}
