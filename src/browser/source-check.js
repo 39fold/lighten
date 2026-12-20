@@ -36,7 +36,67 @@
     return new File([file.slice(0, footer.offset), content, '\n',
       JSON.stringify({ ...footer, bytes: content.length, sha256 }), '\n'], 'changed.lighten.evidence');
   }
+  async function checkCloseDuringOpen(assert) {
+    const handle = new TestFileHandle();
+    let started, deliver, aborted = false, wrote = false;
+    const opening = new Promise(resolve => { started = resolve; });
+    handle.createWritable = () => new Promise(resolve => {
+      deliver = resolve;
+      started();
+    });
+    const file = new LightenSources.SourceFile({
+      handle, caseId: 'SYN-CLOSE', limits: { fileBytes: 1024 },
+    });
+    const pending = file.initialize();
+    await opening;
+    await file.abort();
+    deliver({
+      async abort() { aborted = true; },
+      async write() { wrote = true; },
+    });
+    let rejected = false;
+    try { await pending; } catch { rejected = true; }
+    assert(rejected && aborted && !wrote && !file.writer && file.position === 0,
+      'A late file writer outlived its case or wrote after closure');
+  }
+
+  async function checkCloseBeforeCommit(C, dictionary, source, assert) {
+    C.reset();
+    const record = C.addCapture(C.newCase(dictionary, 'SYN-CANCEL', ''), {
+      ...source, documentId: 'Fictional letter', documentDate: '', relation: 'unknown',
+      samePatient: true, text: 'Weight: 64.2 kg.', confidence: 95,
+    }).record;
+    const handle = new TestFileHandle();
+    const getFile = handle.getFile.bind(handle), create = handle.createWritable.bind(handle);
+    let entered, release, writing = false, committed = false, aborted = false;
+    const paused = new Promise(resolve => { entered = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    handle.createWritable = async options => {
+      const writer = await create(options);
+      writing = true;
+      return { ...writer,
+        close: async () => { committed = true; await writer.close(); },
+        abort: async () => { aborted = true; await writer.abort(); },
+      };
+    };
+    // After staging the checkpoint, flush checks the original file before close.
+    handle.getFile = async () => {
+      if (writing) { entered(); await gate; }
+      return getFile();
+    };
+    const pending = C.enableSourceFile(record, handle).then(() => false, () => true);
+    await Promise.race([paused, pending.then(() => { throw Error('Checkpoint never reached the commit check'); })]);
+    await C.closeSourceFile();
+    assert(aborted, 'Case closure missed the writer preparing its first checkpoint');
+    C.reset();
+    C.newCase(dictionary, 'SYN-AFTER-CANCEL', '');
+    release();
+    assert(await pending && !committed && !handle.bytes.length && !C.sourceStats().fileBacked &&
+      !C.sourceStats().uniqueImages, 'Cancelled case wrote its checkpoint or entered another case');
+  }
+
   async function run({ C, dictionary, assert, makeImage, progress = () => {} }) {
+    await checkCloseDuringOpen(assert);
     C.reset();
     let record = C.newCase(dictionary, 'SYN-LONG-SESSION', '2025-04-29');
     const handle = new TestFileHandle();
@@ -157,6 +217,7 @@
     C.reset(); C.newCase(dictionary, 'SYN-NEW-DURING-WRITE', '');
     release();
     assert(await oldWrite && !C.sourceStats().fileBacked && C.sourceStats().uniqueImages === 0, 'An obsolete pending image entered the new patient case');
+    await checkCloseBeforeCommit(C, dictionary, images[0], assert);
     C.reset();
     return { capturedViews: 600, documents: 15, uniqueImages: 40, peakSourceBufferBytes: peakBuffer, fileBytes: saved.size };
   }
