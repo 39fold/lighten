@@ -2,16 +2,19 @@
 
 # Lighten
 
-Read screenshots and scrolling documents in one portable HTML file. English OCR,
-search and image comparison work offline. Optional local Ollama can summarise,
-pick out key points or answer questions with quotations.
+Turn screenshots and scrolling documents into searchable text. Lighten reads
+printed English offline and keeps the original images beside the text for checking.
 
-Open [Lighten.html](Lighten.html) on GitHub, choose **Download raw file** and
-open the saved file in desktop Chrome or Edge. No installation is needed.
-Choose **Theme → Light** to switch from dark mode.
+**[Download Lighten.html](https://github.com/39fold/lighten/releases/download/v1.0.0/Lighten.html)** (9.72 MB) · [Lighten v1.0.0 release](https://github.com/39fold/lighten/releases/tag/v1.0.0)
 
-**Use fictional material only.** This prototype has no clinical validation.
-Downloads are unencrypted. Save your work before closing the page.
+Open the downloaded file in a modern desktop browser. Some features depend
+on browser support and device permissions. The single HTML file includes
+OCR and the demos. No installation, account or internet connection
+is needed to use them. Ollama is optional. Lighten opens in dark mode.
+Choose **Theme → Light** to switch.
+
+**Use fictional material only.** Lighten has no clinical validation.
+Save your work before closing the page. Downloads are unencrypted.
 
 ## Try the built-in demo
 
@@ -27,11 +30,12 @@ For your own example, start a **New workspace**, paste a screenshot and choose
 as I scroll**. Scroll slowly and check **Collection gaps** for missed text.
 Use **Save workspace** to keep the images, OCR and drafts together.
 
-## Ask a local model
+## Ask a local model (optional)
 
-Use an approved Ollama service at `127.0.0.1:11434` with an installed text
-model. Set `OLLAMA_NO_CLOUD=1` and restart Ollama. If you use an SSH tunnel,
-the selected text goes to the computer at the other end.
+For summaries, key points or answers with quotations, use an approved Ollama
+service at `127.0.0.1:11434` with an installed text model. Set
+`OLLAMA_NO_CLOUD=1` and restart Ollama. If you use an SSH tunnel, the selected
+text goes to the computer at the other end.
 
 In **Ask**, authorise the connection, choose **Connect to Ollama** and select
 a model. Leave context and reply limits on **Auto**. Preview the selected
