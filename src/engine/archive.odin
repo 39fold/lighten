@@ -69,7 +69,8 @@ archive_manifest :: proc(content, digest, header: string, manifest_offset: int) 
 	result := Archive_Manifest{caseId = case_id, record = o["record"]}
 	seen := make(map[string]bool)
 	previous_end := len(header)+1
-	for item in entries {
+	result.sources = make([]Source_Entry, len(entries))
+	for item, i in entries {
 		entry := object(item)
 		id := value_string(entry["id"])
 		offset, offset_ok := archive_integer(entry, "offset", MAX_ARCHIVE_BYTES)
@@ -80,7 +81,7 @@ archive_manifest :: proc(content, digest, header: string, manifest_offset: int) 
 		}
 		seen[id] = true
 		previous_end = offset+bytes
-		result.sources = add(result.sources, Source_Entry{id, offset, bytes})
+		result.sources[i] = {id, offset, bytes}
 	}
 	captures, captures_ok := record["captures"].(json.Array)
 	if !captures_ok || len(captures) > MAX_ARCHIVE_CAPTURES {return {}, "Invalid evidence capture list."}

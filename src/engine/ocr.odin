@@ -8,30 +8,39 @@ OCR_Line :: struct {words: []OCR_Word}
 OCR_Paragraph :: struct {lines: []OCR_Line}
 OCR_Block :: struct {paragraphs: []OCR_Paragraph}
 OCR_Data :: struct {text: string, words: []OCR_Word, blocks: []OCR_Block}
+
 words_from_ocr :: proc(data: OCR_Data, width, height: int) -> []Word {
 	raw := data.words
 	if len(raw) == 0 {
+		flattened: [dynamic]OCR_Word
 		for block in data.blocks {
 			for paragraph in block.paragraphs {
 				for line in paragraph.lines {
-					raw = concat(raw, line.words)
+					append(&flattened, ..line.words)
 				}
 			}
 		}
+		raw = flattened[:]
 	}
-	result: []Word
-	cursor := 0
+
+	// Tesseract returns words in reading order. Advance both cursors even
+	// when a box is unusable, so its text cannot steal the next word's box.
+	result := make([dynamic]Word, 0, len(raw))
+	cursor, units := 0, 0
 	for word in raw {
+		if word.text == "" {continue}
 		index := strings.index(data.text[cursor:], word.text)
-		if word.text == "" || index < 0 || !valid_box(word.bbox, width, height) {
-			continue
+		if index < 0 {continue}
+
+		start := cursor + index
+		first := units + utf16_length(data.text[cursor:start])
+		cursor = start + len(word.text)
+		units = first + utf16_length(word.text)
+		if valid_box(word.bbox, width, height) {
+			append(&result, Word{word.text, first, units, word.bbox})
 		}
-		start := cursor+index
-		end := start+len(word.text)
-		result = add(result, Word{word.text, utf16_length(data.text[:start]), utf16_length(data.text[:end]), word.bbox})
-		cursor = end
 	}
-	return result
+	return result[:]
 }
 
 evidence_boxes :: proc(record: Record, candidate_id, capture_id: string) -> []Box {
@@ -46,7 +55,7 @@ evidence_boxes :: proc(record: Record, candidate_id, capture_id: string) -> []Bo
 	if needle == "" {
 		return nil
 	}
-	spans: []Span
+	spans: [dynamic]Span
 	for offset := 0; offset < len(normalized.text); {
 		index := strings.index(normalized.text[offset:], needle)
 		if index < 0 {
@@ -58,10 +67,10 @@ evidence_boxes :: proc(record: Record, candidate_id, capture_id: string) -> []Bo
 		for end < len(cap.text) && cap.text[end]&0xc0 == 0x80 {
 			end += 1
 		}
-		spans = add(spans, Span{utf16_length(cap.text[:start]), utf16_length(cap.text[:end])})
+		append(&spans, Span{utf16_length(cap.text[:start]), utf16_length(cap.text[:end])})
 		offset = index+1
 	}
-	result: []Box
+	result: [dynamic]Box
 	for word in cap.words {
 		low, high := 0, len(spans)
 		for low < high {
@@ -73,10 +82,10 @@ evidence_boxes :: proc(record: Record, candidate_id, capture_id: string) -> []Bo
 			}
 		}
 		if low < len(spans) && spans[low].start < word.end {
-			result = add(result, word.bbox)
+			append(&result, word.bbox)
 		}
 	}
-	return result
+	return result[:]
 }
 
 Text_Context :: struct {letters, words: int, poor: bool, cues: [3]bool}

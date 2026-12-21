@@ -64,7 +64,7 @@ intern_image :: proc(image, digest: string) -> string {
 	token := fmt.aprintf("lighten-image:%d", image_count)
 	// Only validated descriptors live in WASM; encoded source bytes belong to
 	// the host's memory/file repository and never accumulate in this instance.
-	owned_digest := fmt.aprintf("%s", digest)
+	owned_digest := strings.clone(digest, storage)
 	images[token] = {len(image), owned_digest}
 	image_hashes[owned_digest] = token
 	return token

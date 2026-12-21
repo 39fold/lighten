@@ -11,7 +11,15 @@
       this.error = null; this.closed = false;
     }
     get readOnly() { return !this.handle; }
-    async currentFile() { return this.handle ? this.handle.getFile() : this.file; }
+    ensureOpen() {
+      if (this.closed) throw Error('The evidence file was closed.');
+    }
+    async currentFile() {
+      this.ensureOpen();
+      const file = this.handle ? await this.handle.getFile() : this.file;
+      this.ensureOpen();
+      return file;
+    }
     async start() {
       if (this.closed || this.readOnly || this.error) throw Error('Choose a writable evidence file before collecting more views.');
       if (this.writer) return;
@@ -22,12 +30,22 @@
         if (file.size !== 0) throw Error('The selected output file is no longer empty. Choose another file.');
         this.expectedModified = file.lastModified;
       }
-      this.writer = await this.handle.createWritable({ keepExistingData: this.position !== 0 });
-      if (this.position) await this.writer.seek(this.position);
+      const writer = await this.handle.createWritable({ keepExistingData: this.position !== 0 });
+      // Closure can finish while the browser is still granting the writer.
+      if (this.closed) {
+        await writer.abort();
+        throw Error('The evidence file was closed.');
+      }
+      this.writer = writer;
+      if (this.position) await writer.seek(this.position);
     }
     async write(bytes) {
       if (this.position + bytes.length > this.limits.fileBytes) throw Error('The local evidence file reached its size limit. Save your work before continuing.');
-      await this.start(); await this.writer.write(bytes); this.position += bytes.length;
+      await this.start();
+      this.ensureOpen();
+      await this.writer.write(bytes);
+      this.ensureOpen();
+      this.position += bytes.length;
     }
     async initialize() {
       await this.write(encoder.encode(JSON.stringify({ schema: 'lighten-evidence/1', caseId: this.caseId }) + '\n'));
@@ -42,6 +60,7 @@
       if (!this.writer) return;
       try {
         const preceding = await this.currentFile();
+        this.ensureOpen();
         if (preceding.size !== this.committedBytes || preceding.lastModified !== this.expectedModified)
           throw Error('The evidence file changed during collection. Save to another file before continuing.');
         const writer = this.writer; await writer.close(); this.writer = null;
@@ -69,6 +88,7 @@
       } catch (error) { await this.fail(error); throw error; }
     }
     async checkpoint(metadata) {
+      this.ensureOpen();
       if (metadata.id !== this.caseId) throw Error('Evidence file belongs to another case.');
       const used = new Set(metadata.captures.map(c => c.image));
       const sources = [...used].map(id => {
@@ -86,12 +106,14 @@
       catch (error) { await this.fail(error); throw error; }
     }
     async url(id) {
+      this.ensureOpen();
       const entry = this.entries.get(id);
       if (!entry) throw Error('Source image is unavailable.');
       if (entry.image) return entry.image;
       const file = await this.currentFile();
       if (!file || file.size < entry.offset + entry.bytes) throw Error('The source image is missing from the evidence file.');
       const image = decoder.decode(await file.slice(entry.offset, entry.offset + entry.bytes).arrayBuffer());
+      this.ensureOpen();
       this.invoke('validateSource', { id, image });
       return image;
     }

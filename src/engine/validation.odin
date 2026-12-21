@@ -148,10 +148,28 @@ validate_words :: proc(words: []Word, content: string, width, height: int) -> st
 	if len(words) > 50_000 {
 		return "Invalid OCR coordinates."
 	}
+	if len(words) == 0 {return ""}
+
+	// Imported words may arrive out of order. Index the text once and mark
+	// the invalid boundary between the two halves of each surrogate pair.
+	offsets := make([]int, utf16_length(content) + 1)
+	defer delete(offsets)
+	unit := 0
+	for r, i in content {
+		offsets[unit] = i
+		unit += 1
+		if r > 0xffff {
+			offsets[unit] = -1
+			unit += 1
+		}
+	}
+	offsets[unit] = len(content)
 	for word in words {
-		a, ok_a := byte_offset(content, word.start)
-		b, ok_b := byte_offset(content, word.end)
-		if !valid_text(word.text) || !ok_a || !ok_b || word.start < 0 || word.end <= word.start || content[a:b] != word.text {
+		if word.start < 0 || word.end <= word.start || word.end > unit {
+			return "OCR word does not match its source."
+		}
+		a, b := offsets[word.start], offsets[word.end]
+		if a < 0 || b < 0 || !valid_text(word.text) || content[a:b] != word.text {
 			return "OCR word does not match its source."
 		}
 		if !valid_box(word.bbox, width, height) {

@@ -5,7 +5,7 @@
     const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true });
     const bytes = Uint8Array.from(atob(LightenAssets.engineWasm), character => character.charCodeAt(0));
     const module = new WebAssembly.Module(bytes);
-    let engine, faulted = false, sourceFile = null, generation = 0;
+    let engine, faulted = false, sourceFile = null, pendingFile = null, generation = 0;
     const imageTokens = new Map(), images = new Map(), knownCaptures = new Map();
 
     function invoke(op, args = {}) {
@@ -26,9 +26,14 @@
       }
     }
     class DomainError extends Error {}
-    function reset() {
+    function closeSourceFile() {
       generation++;
-      if (sourceFile) void sourceFile.abort();
+      const pending = pendingFile;
+      pendingFile = null;
+      return Promise.all([pending?.abort(), sourceFile?.abort()]);
+    }
+    function reset() {
+      void closeSourceFile();
       sourceFile = null;
       engine = new WebAssembly.Instance(module, {}).exports;
       engine.engine_initialize();
@@ -177,32 +182,40 @@
           fileBytes: sourceFile?.position || 0 };
       },
       async enableSourceFile(record, handle) {
+        if (pendingFile) throw Error('Wait for the current evidence file to finish opening.');
         const epoch = generation;
         invoke('validateFileMode', { record: wire(record) });
         const candidate = new LightenSources.SourceFile({ handle, caseId: record.id, limits: invoke('sourceLimits'), invoke });
         const saved = metadata(record);
+        // Case closure must cancel setup even before the first checkpoint.
+        pendingFile = candidate;
         try {
           const previous = sourceFile;
           if (previous && !previous.error && previous.handle &&
             (previous.handle === handle || (handle.isSameEntry && await handle.isSameEntry(previous.handle)))) {
+            candidate.ensureOpen();
             await previous.checkpoint(saved);
             if (epoch !== generation) throw Error('Case changed while saving the evidence file.');
             return materialize(saved);
           }
           const existing = await handle.getFile();
+          candidate.ensureOpen();
           let reusable = new Map();
           if (existing.size) {
             const manifest = await LightenSources.SourceFile.inspect(existing, invoke, candidate.limits);
+            candidate.ensureOpen();
             if (manifest.caseId !== record.id) throw Error('That evidence file belongs to another case. Choose a new empty file.');
             reusable = new Map(manifest.sources.map(entry => [entry.id, entry]));
             candidate.position = candidate.committedBytes = existing.size;
             candidate.expectedModified = existing.lastModified;
           } else await candidate.initialize();
           for (const id of new Set(saved.captures.map(c => c.image))) {
+            candidate.ensureOpen();
             const entry = images.get(id);
             const retained = reusable.get(entry.sha256);
             if (retained) {
               const image = new TextDecoder('utf-8', { fatal: true }).decode(await existing.slice(retained.offset, retained.offset + retained.bytes).arrayBuffer());
+              candidate.ensureOpen();
               invoke('validateSource', { id, image });
               candidate.entries.set(id, { ...entry, offset: retained.offset, image: null });
             } else await candidate.put(entry, await sourceURL(id), null);
@@ -210,6 +223,7 @@
           await candidate.checkpoint(saved);
           if (epoch !== generation) throw Error('Case changed while preparing the evidence file.');
         } catch (error) { await candidate.abort(); throw error; }
+        finally { if (pendingFile === candidate) pendingFile = null; }
         const previous = sourceFile;
         sourceFile = candidate;
         images.clear(); for (const [id, entry] of candidate.entries) images.set(id, entry);
@@ -224,7 +238,7 @@
         if (!sourceFile || sourceFile.readOnly) throw Error('Choose a writable local evidence file first.');
         await sourceFile.checkpoint(metadata(record));
       },
-      closeSourceFile: async () => { if (sourceFile) await sourceFile.abort(); },
+      closeSourceFile,
       async openSourceFile(file, { onProgress = () => {} } = {}) {
         const epoch = generation;
         const limits = invoke('sourceLimits');
