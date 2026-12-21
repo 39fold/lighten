@@ -32,6 +32,7 @@ Capture :: struct {
 	capturedAt: string `json:"-"`,
 	// Set only by the trusted image registry, never decoded from case JSON.
 	imageValidated: bool `json:"-"`,
+	imageDigest: string `json:"-"`,
 	imageBytes: int `json:"-"`,
 	metadataBytes: int `json:"-"`,
 }

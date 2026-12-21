@@ -91,6 +91,31 @@
     };
     root.LightenCore = {
       reset,
+      workspaceControls: host => invoke('workspaceControls', { host }),
+      workspaceNew: () => invoke('workspaceNew'),
+      workspaceDemo: () => invoke('workspaceDemo'),
+      workspaceModels: (status, tags) => invoke('workspaceModels', { status, tags }),
+      workspaceCall(op, workspace, args = {}) {
+        const result = invoke(op, { workspace: wire(workspace), ...args });
+        return result?.schema === 'lighten-workspace/1' ? materialize(result, workspace) : result;
+      },
+      workspaceAdd(workspace, input) {
+        const existing = imageTokens.has(input.image);
+        try {
+          return materialize(invoke('workspaceAdd', { workspace: wire(workspace), input: { ...input, image: token(input.image) } }), workspace);
+        } catch (error) { if (!existing) forget(input.image); throw error; }
+      },
+      workspaceRestore(saved) {
+        const before = new Set(imageTokens.keys());
+        let keep = before;
+        try {
+          const restored = materialize(invoke('workspaceRestore', { workspace: wire(saved, true) }));
+          keep = new Set(restored.captures.map(c => c.image));
+          return restored;
+        } finally {
+          for (const image of imageTokens.keys()) if (!keep.has(image)) forget(image);
+        }
+      },
       workflowNew: () => invoke('workflowNew'),
       workflowControls: host => invoke('workflowControls', { host }),
       workflow(record, state, event, host) {

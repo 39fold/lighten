@@ -136,6 +136,7 @@ request_run :: proc "c" () -> uintptr {
 	}
 	op := engine.value_string(req["op"])
 	env := engine.Environment{stamp = engine.value_string(req["stamp"]), seed = engine.value_string(req["seed"])}
+	if strings.has_prefix(op, "workspace") {return workspace_dispatch(op, req, &env)}
 	if op == "workflowNew" {return respond(engine.workflow_new())}
 	if op == "workflowControls" {
 		host: engine.Controls_Host
@@ -366,4 +367,74 @@ request_run :: proc "c" () -> uintptr {
 		return respond(engine.encode(record))
 	}
 	return respond(nil, "Unknown engine operation.")
+}
+
+workspace_dispatch :: proc(op: string, req: json.Object, env: ^engine.Environment) -> uintptr {
+	if op == "workspaceControls" {
+		host: engine.Workspace_Host
+		if !decode(req["host"], &host) {return respond(nil, "Invalid reader state.")}
+		return respond(engine.workspace_controls(host))
+	}
+	if op == "workspaceNew" {return respond(engine.workspace_new(env))}
+	if op == "workspaceDemo" {return respond(engine.patient_demo())}
+	if op == "workspaceModels" {
+		result, err := engine.workspace_models(req["status"], req["tags"])
+		return respond(result, err)
+	}
+	w, problem := engine.workspace_decode(req["workspace"])
+	if problem != "" {return respond(nil, problem)}
+	for &c in w.captures {
+		image, ok := images[c.image]
+		if !ok {return respond(nil, "Unknown workspace source image.")}
+		c.imageValidated, c.imageBytes, c.imageDigest = true, image.bytes, image.sha256
+	}
+	if check_problem := engine.workspace_check(w); check_problem != "" {return respond(nil, check_problem)}
+	switch op {
+	case "workspaceRestore": return respond(w)
+	case "workspaceNextDocument": return respond(engine.workspace_document_name(w))
+	case "workspaceAdd":
+		c: engine.Capture
+		if !decode(req["input"], &c) {return respond(nil, "Invalid OCR capture.")}
+		c.capturedAt = engine.value_string(engine.object(req["input"])["capturedAt"])
+		image, ok := images[c.image]
+		if !ok {return respond(nil, "Unknown new source image.")}
+		c.imageValidated, c.imageBytes, c.imageDigest = true, image.bytes, image.sha256
+		result, err := engine.workspace_add(w, c, env)
+		return respond(result, err)
+	case "workspaceGap":
+		result, err := engine.workspace_gap(w, engine.value_string(req["documentId"]), engine.value_string(req["reason"]), env)
+		return respond(result, err)
+	case "workspaceTitle":
+		w.title = engine.value_string(req["title"])
+		return respond(w, engine.workspace_check(w))
+	case "workspaceSearch": return respond(engine.workspace_search(w, engine.value_string(req["query"])))
+	case "workspaceText": return respond(engine.workspace_text(w))
+	case "workspaceView":
+		warnings := make([]string, len(w.captures))
+		for c, i in w.captures {warnings[i] = engine.workspace_warning(c)}
+		stale := make([]bool, len(w.answers))
+		hash := engine.workspace_snapshot(w)
+		for answer, i in w.answers {stale[i] = answer.snapshot != hash}
+		total, _ := engine.workspace_bytes(w)
+		return respond(struct {bytes, maxBytes, maxCaptures: int, stale: []bool, warnings: []string}{total, engine.MAX_BYTES, engine.MAX_CAPTURES, stale, warnings})
+	case "workspaceRequest", "workspaceHandoff", "workspacePlan":
+		arg: struct {sourceIds: []string, task, question: string, model: engine.Workspace_Model, contextSize, replyTokens: int}
+		if !decode(req, &arg) {return respond(nil, "Invalid AI task.")}
+		if op == "workspaceHandoff" {
+			result, err := engine.workspace_handoff(w, arg.sourceIds, arg.task, arg.question, env)
+			return respond(result, err)
+		}
+		if op == "workspacePlan" {
+			_, plan := engine.workspace_request_body(w, arg.sourceIds, arg.task, arg.question, arg.model, req["details"], arg.contextSize, arg.replyTokens)
+			return respond(plan)
+		}
+		result, err := engine.workspace_request(w, arg.sourceIds, arg.task, arg.question, arg.model, req["details"], arg.contextSize, arg.replyTokens)
+		return respond(result, err)
+	case "workspaceReceive":
+		request: engine.Workspace_Request
+		if !decode(req["request"], &request) {return respond(nil, "Invalid AI request snapshot.")}
+		result, err := engine.workspace_receive(w, request, engine.value_string(req["serialized"]), env)
+		return respond(result, err)
+	}
+	return respond(nil, "Unknown workspace operation.")
 }

@@ -42,7 +42,15 @@ read_text :: proc(path: string) -> string {
 		control_ids = E.add(control_ids, control.id)
 	}
 	testing.expect_value(t, len(control_ids), len(E.unique(control_ids)))
-	testing.expect(t, strings.contains(template, "connect-src 'none'"))
+	// The optional model client has four explicit loopback paths. A whole
+	// origin, wildcard, remote host or duplicate directive is a regression.
+	policies := E.regex_matches(template, `connect-src [^;]*;`)
+	testing.expect_value(t, len(policies), 1)
+	testing.expect(t, strings.contains(template, "connect-src http://127.0.0.1:11434/api/status http://127.0.0.1:11434/api/tags http://127.0.0.1:11434/api/show http://127.0.0.1:11434/api/chat;"))
+	testing.expect(t, strings.contains(template, "default-src 'none';"))
+	for match in E.regex_matches(read_text("src/browser/workspace.js"), `\$\('([^']+)'\)`) {
+		testing.expect(t, E.contains(ids, strings.concatenate({"ws-", match.groups[1]})), match.groups[1])
+	}
 	testing.expect(t, strings.contains(template, "Synthetic-data proof of concept"))
 	testing.expect_value(t, len(E.regex_matches(template, `<(?:script|link|img)[^>]+(?:src|href)=["']https?:`)), 0)
 }

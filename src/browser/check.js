@@ -162,6 +162,377 @@
     passed('Report encoding preserves Unicode; warm p95 excludes cold reads and requires warm samples');
     assert(WebAssembly.Module.imports(new WebAssembly.Module(Uint8Array.from(atob(LightenAssets.engineWasm), c => c.charCodeAt(0)))).length === 0, 'Engine unexpectedly imports host services');
 
+    assert(!$('workspace-app').hidden && $('audit-app').hidden, 'Reader must open without an audit case');
+    assert(!$('ws-collect').hidden && $('ws-sources').hidden && $('ws-ai').hidden &&
+      $('ws-explore-step').disabled && $('ws-ask-step').disabled, 'Empty workspace exposed later steps');
+    const nativeFetch = window.fetch;
+    let chatCount = 0, cloudDisabled = false, stall = false, blocked = false, truncated = false;
+    const localModel = {name:'reader:4b', digest:'b'.repeat(64), size:4000000000, details:{format:'gguf'}};
+    const routes = [];
+    let demoSummary = null, changedLimit = false;
+    window.fetch = async (url, options) => {
+      assert(url.startsWith('http://127.0.0.1:11434/api/') && options.redirect === 'error' && options.credentials === 'omit', 'Unexpected request destination');
+      const route = url.split('/').at(-1);
+      routes.push(route);
+      if (blocked) throw new TypeError('Blocked by browser');
+      if (stall) return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason)));
+      if (route === 'status') return Response.json({cloud:{disabled:cloudDisabled}});
+      if (route === 'tags') return Response.json({models:[localModel, ...['embedding','tiny','large-template','compact','oversized'].map(name => ({...localModel,name}))]});
+      if (route === 'show') {
+        const {model} = JSON.parse(options.body);
+        assert(Object.keys(JSON.parse(options.body)).length === 1, 'Model check leaked extra data');
+        const contexts = {tiny:4096, compact:16384, 'large-template':65536, oversized:32768};
+        const contextLength = contexts[model] || (changedLimit ? 16384 : 262144);
+        return Response.json({details:localModel.details, capabilities:[model === 'embedding' ? 'embedding' : 'completion'],
+          template:['large-template','oversized'].includes(model) ? 'x'.repeat(34000) : '',
+          model_info:{'general.architecture':'test', 'test.context_length':contextLength, 'vision.context_length':524288}});
+      }
+      assert(route === 'chat', 'Unexpected service call');
+      const body = JSON.parse(options.body), prompt = JSON.parse(body.messages[1].content);
+      if (demoSummary) {
+        assert(prompt.task === 'summary' && prompt.question === '' && !options.body.includes(demoSummary.question) &&
+          JSON.stringify(prompt.sources) === JSON.stringify(demoSummary.sources), 'Summary changed the twelve views or sent the prepared question');
+        assert(body.options.num_ctx === 65536 && body.options.num_predict === 16384 && !options.body.includes('data:image'),
+          'Unexpected demo budget or images in the request');
+        const citation = {sourceId:prompt.sources[3].sourceId, quote:'17 September 2024'};
+        const content = JSON.stringify({claims:[{text:'Patch closure date',citations:[citation]}],limitations:''});
+        return Response.json({model:body.model, done:true, done_reason:'stop', message:{role:'assistant',content}});
+      }
+      assert(prompt.sources.length === 1 && !options.body.includes('data:image') && !options.body.includes('private second view') &&
+        !body.tools && body.stream === false && body.format.type === 'object', 'AI sent unselected data, images or tools');
+      const budget = body.options.num_predict;
+      assert(budget === 32768 && body.options.num_ctx === 131072 &&
+        $('ws-fit').textContent.includes('128K context') && $('ws-fit').textContent.includes('32K reply tokens'),
+        'Displayed reply allowance did not match the request');
+      if (truncated) return Response.json({model:body.model, done:true, done_reason:'length',
+        message:{role:'assistant',content:'{"claims":[],"limitations":"Incomplete draft"}'}});
+      chatCount++;
+      if (chatCount === 3) localModel.digest = 'c'.repeat(64);
+      const quote = chatCount === 1 ? 'missing text that cannot be cited' : '15 April 2024';
+      const content = JSON.stringify({claims:[{text:'Draft <script> text', citations:[{sourceId:prompt.sources[0].sourceId,quote}]}],limitations:''});
+      return Response.json({model:body.model, done:true, done_reason:'stop', message:{role:'assistant',content}});
+    };
+    try {
+      progress('Workspace: twelve fictional patient records with real OCR');
+      const interrupted = click('ws-demo');
+      await click('ws-cancel-demo');
+      await interrupted;
+      assert(!$('ws-demo').disabled && $('ws-sources').hidden && $('ws-challenge').hidden, 'Demo cancellation left an active reader');
+      await click('ws-demo');
+      assert($('ws-error').hidden && !$('ws-challenge').hidden && $('ws-source-list').children.length === 12 &&
+        document.activeElement === $('ws-challenge-heading'), 'Patient demo failed: ' + $('ws-error').textContent);
+      await click('ws-save');
+      const patient = JSON.parse(await downloads.pop().text());
+      const tokens = [
+        ['cancelled','15 April 2024','not inserted','No device'], ['childhood wheeze','resolved','Possible ventricular'],
+        ['46.2 kg','158 cm'], ['patch closure','17 September 2024','No catheter'],
+        ['atrial septal defect','14 mm','ventricular septal defect was ruled out'], ['21 September 2024','17 September'],
+        ['42.6 kg','46.2 kg','158 cm'], ['arrhythmia is suspected','No monitor result'],
+        ['did not go ahead','patch repair'], ['Day two','oxygen was stopped'],
+        ['No residual shunt'], ['booked for 15 April 2024'],
+      ];
+      assert(patient.captures.length === tokens.length && !patient.gaps.length, 'Incomplete patient demo');
+      for (const [i, c] of patient.captures.entries()) {
+        assert(tokens[i].every(token => c.text.includes(token)) && c.words.length && c.documentDate && c.image.startsWith('data:image/png'),
+          'Missing critical OCR on ' + c.documentId + ' — ' + c.text);
+      }
+      $('ws-demo-key').open = true;
+      const links = [...$('ws-demo-key').querySelectorAll('[data-page]')];
+      assert(new Set(links.map(b => b.textContent)).size === patient.captures.length, 'Answer key missed a source');
+      for (const button of links) {
+        button.click();
+        const page = patient.captures.find(c => c.documentId === button.textContent);
+        assert(page && $('ws-zoom').open && $('ws-pan').querySelector('img').src === page.image &&
+          $('ws-zoom-heading').textContent.includes(page.documentDate), 'Answer key opened the wrong source');
+        const closed = new Promise(resolve => $('ws-zoom').addEventListener('close', resolve, {once:true}));
+        $('ws-zoom').close();
+        await closed;
+      }
+      $('ws-demo-key').open = false;
+      await click('ws-find-weight');
+      const results = $('ws-source-list');
+      assert(results.children.length === 2 && results.textContent.includes('46.2 kg') && results.textContent.includes('42.6 kg'),
+        'Missing weight conflict or clipped measurement');
+      await click('ws-find-closure');
+      assert(results.children.length === 6 && $('ws-query').value === 'closure' &&
+        ['cancelled', 'booked', 'completed'].every(word => results.textContent.includes(word)), 'Procedure search lost the change of plan');
+      const operation = [...results.querySelectorAll('button')].find(b => b.textContent.includes('Operation note'));
+      assert(operation.textContent.includes('17 September 2024') && operation.querySelector('mark')?.textContent === 'closure',
+        'Operation excerpt lost the complete date or match');
+      passed('The fictional timeline opens all twelve original pages and searches reveal both weights and the cancelled and completed procedures');
+      await click('ws-demo-question');
+      assert(!$('ws-ai').hidden && $('ws-sources').hidden && $('ws-question').value.includes('timeline') && $('ws-selection').textContent.includes('6 hidden') &&
+        $('ws-run').disabled && !routes.length, 'Demo changed network or selection without consent');
+      assert($('ws-run-scope').textContent.includes('6 hidden') && $('ws-manual-scope').textContent.includes('6 hidden'), 'Missing hidden source warning');
+      $('ws-manual').open = true;
+      await click('ws-prepare');
+      const patientInput = JSON.parse($('ws-prompt').value.split('\n').at(-1));
+      assert(patientInput.sources.length === 12 && !$('ws-prompt').value.includes('two digits reversed') && patientInput.sources.every((s, i) => s.text === patient.captures[i].text) &&
+        !routes.length, 'Demo sent wrong source text or connected automatically');
+      await click('ws-discard-prompt');
+      await click('ws-edit-selection');
+      await click('ws-select-matches');
+      await click('ws-ask-selected');
+      await click('ws-prepare');
+      assert(!$('ws-prompt').value.includes('Admission correction') && !$('ws-prompt').value.includes('42.6 kg') &&
+        $('ws-included').children.length === 6 && !routes.length, 'Filtered-out correction was included or connection made');
+      await click('ws-discard-prompt');
+      await click('ws-explore-step');
+      await click('ws-demo-question');
+      $('ws-task').value = 'summary';
+      $('ws-task').onchange();
+      assert($('ws-question-label').hidden && $('ws-included').children.length === 12 && !routes.length,
+        'Switching tasks lost the twelve views or contacted the model');
+      demoSummary = patientInput;
+      cloudDisabled = true;
+      $('ws-ai-consent').click();
+      await click('ws-connect');
+      $('ws-model').value = 'large-template';
+      await $('ws-model').onchange();
+      const contextWindow = $('ws-context'), replyLimit = $('ws-reply-limit');
+      assert(contextWindow.value === '0' && replyLimit.value === '0' && !$('ws-run').disabled &&
+        $('ws-fit').textContent.includes('Auto · 64K context') && $('ws-fit').textContent.includes('16K reply tokens'),
+        'Auto failed to expand for the whole demo: ' + $('ws-fit').textContent);
+      assert(contextWindow.options[3].disabled && contextWindow.options[4].disabled && replyLimit.options[2].disabled,
+        'An unsupported window or reply option was enabled');
+      contextWindow.value = '32768';
+      contextWindow.onchange();
+      assert($('ws-run').disabled && $('ws-fit').textContent.includes('larger context'), 'Insufficient context was not explained');
+      contextWindow.value = '0';
+      contextWindow.onchange();
+      await click('ws-run');
+      assert($('ws-error').hidden && $('ws-answers').querySelector('h4')?.textContent === 'Summary' &&
+        $('ws-answers').textContent.includes('12 of 12') && routes.filter(route => route === 'chat').length === 1,
+        'Patient summary failed: ' + $('ws-error').textContent);
+      passed('Switching the prepared question to Summary sends all twelve OCR texts once, without the hidden question');
+      demoSummary = null;
+      cloudDisabled = false;
+      routes.length = 0;
+      await click('ws-new');
+      assert($('ws-challenge').hidden && !$('ws-question').value, 'New workspace kept demo state');
+      passed('Patient demo cancels, OCRs twelve dated records including conflicting weights, searches and prepares a scoped question offline');
+      const memoFile = imageFile(patient.captures[0].image);
+      const previewMemo = () => $('ws-file').onchange({target:{files:[memoFile]}});
+      progress('Workspace: real memo OCR and local search');
+      await previewMemo();
+      await click('ws-read');
+      const memo = $('ws-text').textContent;
+      assert(document.activeElement === $('ws-source-heading'), 'Manual OCR did not focus the result');
+      await click('ws-use-view');
+      assert(!$('ws-ai').hidden && document.activeElement === $('ws-ai-heading') &&
+        $('ws-source-list').querySelector('input').checked && !routes.length, 'Selecting the current view must open AI without connecting');
+      assert($('ws-error').hidden && ['15 April 2024', 'No device', 'not inserted'].every(token => memo.includes(token)), 'Memo OCR lost key tokens: ' + $('ws-error').textContent + memo);
+      await click('ws-explore-step');
+      $('ws-query').value = 'NOT inserted';
+      await $('ws-query').oninput();
+      $('ws-source-list').querySelector('button').click();
+      assert($('ws-text').querySelector('mark')?.textContent === 'not inserted', 'Search did not display matching text');
+      await click('ws-select-matches');
+      await click('ws-collect-step');
+      await previewMemo();
+      $('ws-document').value = 'private second view';
+      await click('ws-read');
+      assert(!routes.length && $('ws-source-list').children.length === 2, 'Unexpected discovery or missing repeated source');
+      await click('ws-export');
+      const exported = await downloads.pop().text();
+      assert(exported.includes(memo) && exported.includes('private second view'), 'Text export omitted source context');
+      passed('General reader recognises numbers, date and negation in a fictional memo, searches and exports both views offline');
+      await click('ws-select-all');
+      $('ws-query').value = 'private second view';
+      await $('ws-query').oninput();
+      await click('ws-ask-selected');
+      assert($('ws-included').children.length === 2 && $('ws-run-scope').textContent.includes('1 hidden') &&
+        !$('ws-ai').hidden && !routes.length, 'Ask lost selection, hidden count or consent');
+      await click('ws-edit-selection');
+      await click('ws-select-none');
+      $('ws-query').value = ''; await $('ws-query').oninput();
+      $('ws-source-list').querySelector('input').click();
+      await click('ws-ask-selected');
+      assert($('ws-included').children.length === 1 && !$('ws-payload').textContent.includes('private second view'), 'Selection did not narrow');
+      $('ws-ai-consent').checked = true;
+      $('ws-ai-consent').onchange();
+      blocked = true;
+      await click('ws-connect');
+      assert(document.activeElement === $('ws-connect') && $('ws-error').textContent.includes('manual chat') &&
+        $('ws-included').children.length === 1 && !chatCount, 'Blocked connection lost recovery path or selection');
+      blocked = false;
+      await click('ws-connect');
+      assert(!$('ws-error').hidden && $('ws-run').disabled && chatCount === 0, 'Cloud-enabled server was trusted');
+      assert(document.activeElement === $('ws-connect') && $('ws-connect-error').contains($('ws-error')), 'Connection error stranded focus');
+      cloudDisabled = true;
+      await click('ws-connect');
+      for (const name of ['embedding', 'tiny', 'oversized']) {
+        $('ws-model').value = name;
+        await $('ws-model').onchange();
+        assert($('ws-run').disabled && $('ws-fit').textContent && !chatCount, 'Incompatible model enabled Run: ' + name);
+      }
+      $('ws-model').value = 'compact';
+      await $('ws-model').onchange();
+      assert(!$('ws-run').disabled && $('ws-fit').textContent.includes('Auto · 16K context') &&
+        [...contextWindow.options, ...replyLimit.options].every(option => option.disabled === (option.value !== '0')),
+        'A smaller model lost Auto or advertised unsupported settings');
+      $('ws-model').value = localModel.name;
+      await $('ws-model').onchange();
+      assert(contextWindow.value === '0' && replyLimit.value === '0' && $('ws-fit').textContent.includes('Auto · 32K context') &&
+        !contextWindow.options[4].disabled && !replyLimit.options[2].disabled, 'Modern model limits missing');
+      changedLimit = true;
+      await click('ws-run');
+      assert(!routes.includes('chat') && $('ws-error').textContent.includes('limits changed'),
+        'Changed model limits were used without showing the new preview');
+      changedLimit = false;
+      await $('ws-model').onchange();
+      const calls = routes.length;
+      replyLimit.value = '32768';
+      replyLimit.onchange();
+      assert($('ws-fit').textContent.includes('64K context'), 'Auto did not accommodate the requested reply');
+      contextWindow.value = '32768';
+      contextWindow.onchange();
+      assert($('ws-run').disabled && replyLimit.value === '32768', 'Fixed reply was silently reduced');
+      contextWindow.value = '131072';
+      contextWindow.onchange();
+      assert(!$('ws-run').disabled && !chatCount && calls === routes.length, 'A local preview made a request or blocked a valid preset');
+      passed('Auto respects smaller models, grows for selected sources and refuses incompatible or changed settings before sending');
+      passed('Ask shows exact scope, preserves consent and checks completion, context and payload fit before chat');
+      truncated = true;
+      await click('ws-run');
+      assert($('ws-error').textContent.includes('length limit') && document.activeElement === $('ws-run') &&
+        !$('ws-run').disabled && !$('ws-answers').children.length && $('ws-included').children.length === 1,
+        'A length-limited reply was accepted or lost retry state');
+      truncated = false;
+      passed('Ask reserves room for longer replies and rejects a length stop even with valid JSON');
+      await click('ws-run');
+      assert(!$('ws-error').hidden && $('ws-error').textContent.includes('quotation') && $('ws-answers-panel').hidden, 'Foreign quotation accepted: ' + $('ws-error').textContent);
+      await click('ws-run');
+      assert($('ws-error').hidden && $('ws-answers').textContent.includes('<script>') && !$('ws-answers').querySelector('script'), 'Missing or unsafe AI draft: ' + $('ws-error').textContent);
+      assert(document.activeElement === $('ws-answers-heading'), 'AI draft was not brought into view');
+      const citationButton = $('ws-answers').querySelector('button');
+      citationButton.focus();
+      citationButton.click();
+      assert($('ws-citation').open && $('ws-cited-text').querySelector('mark').textContent === '15 April 2024' &&
+        $('ws-claim').textContent.includes('<script>') && $('ws-cited-image').src === patient.captures[0].image &&
+        $('ws-answers').textContent.includes('1 of 2'), 'Citation did not open matching evidence');
+      $('ws-citation').close();
+      assert(document.activeElement === citationButton, 'Citation did not return focus');
+      stall = true;
+      const pendingTask = click('ws-run');
+      assert(contextWindow.disabled && replyLimit.disabled, 'Limits changed during a request');
+      await click('ws-cancel-ai');
+      await pendingTask;
+      assert(chatCount === 2 && !$('ws-run').disabled && document.activeElement === $('ws-run'), 'Cancelled task reached the model or blocked retries');
+      stall = false;
+      await click('ws-run');
+      assert(!$('ws-error').hidden && $('ws-error').textContent.includes('changed') && $('ws-run').disabled &&
+        $('ws-answers').children.length === 1, 'A model replaced during inference was trusted');
+      passed('Mock Ollama blocks cloud mode, sends only selected OCR, rejects unsupported quotes, renders inert text and cancels');
+      await click('ws-save');
+      const saved = downloads.pop();
+      await click('ws-new');
+      assert(!$('ws-text').textContent && !$('ws-ai-consent').checked, 'New workspace retained old text or consent');
+      await $('ws-open').onchange({target:{files:[saved]}});
+      assert($('ws-error').hidden && $('ws-answers').children.length === 1 && $('ws-source-list').children.length === 2 && !$('ws-ai-consent').checked, 'Restore failed: ' + $('ws-error').textContent);
+      assert(!$('ws-answers').textContent.includes('Earlier draft'), 'Reopening changed source identity');
+      const bad = JSON.parse(await saved.text());
+      bad.captures[0].width++;
+      await $('ws-open').onchange({target:{files:[new Blob([JSON.stringify(bad)])]}});
+      assert(!$('ws-error').hidden && $('ws-answers').children.length === 1, 'Invalid import replaced open workspace');
+      const changedImage = JSON.parse(await saved.text());
+      const replacement = document.createElement('canvas');
+      replacement.width = changedImage.captures[0].width;
+      replacement.height = changedImage.captures[0].height;
+      changedImage.captures[0].image = replacement.toDataURL();
+      await $('ws-open').onchange({target:{files:[new Blob([JSON.stringify(changedImage)])]}});
+      assert($('ws-answers').textContent.includes('Earlier draft'), 'Changed image did not invalidate draft');
+      await $('ws-open').onchange({target:{files:[saved]}});
+      passed('Workspace retains drafts, images and separate views on reopen, clears consent and preserves existing work on bad import');
+      const priorCalls = routes.length;
+      await click('ws-select-all');
+      await click('ws-ask-selected');
+      $('ws-manual').open = true;
+      $('ws-task').value = 'question';
+      $('ws-task').onchange();
+      $('ws-question').value = 'When was closure cancelled?';
+      $('ws-question').oninput();
+      await click('ws-prepare');
+      const prompt = $('ws-prompt').value;
+      assert(prompt.includes('When was closure cancelled?'), 'Prompt missing question: ' + $('ws-error').textContent);
+      const example = JSON.parse(prompt.split('\n').find(line => line.startsWith('{"requestId"')));
+      const claims = [{text:'Cancellation date', citations:[{sourceId:bad.captures[0].id,quote:'15 April 2024'}]}];
+      $('ws-reply').value = JSON.stringify({requestId:'wrong',claims,limitations:''});
+      await click('ws-import');
+      assert(!$('ws-error').hidden && $('ws-answers').children.length === 1 && document.activeElement === $('ws-reply') &&
+        $('ws-reply').value.includes('wrong'), 'Wrong prompt accepted or retry state lost');
+      $('ws-reply').value = JSON.stringify({...example,claims});
+      await click('ws-import');
+      assert($('ws-error').hidden && $('ws-answers').children.length === 2 && $('ws-answers').textContent.includes('model unverified') &&
+        !$('ws-prompt').value && routes.length === priorCalls, 'Manual reply failure: ' + $('ws-error').textContent);
+      passed('Manual local chat verifies the prompt and citations, marks the model unverified and makes no requests');
+      const withGap = JSON.parse(await saved.text());
+      withGap.gaps.push({at:withGap.created, documentId:'Cath lab note', reason:'Missed a page'});
+      withGap.answers[0].claims[0].citations[0].quote = 'The';
+      await $('ws-open').onchange({target:{files:[new Blob([JSON.stringify(withGap)])]}});
+      await click('ws-ask-step');
+      assert($('ws-answers').textContent.includes('Earlier draft') && $('ws-answers').textContent.includes('Current collection gaps: 1'),
+        'Draft did not disclose the missed page');
+      $('ws-answers').querySelector('button').click();
+      assert(!$('ws-next-match').hidden && $('ws-occurrences').textContent.includes('Showing 1'), 'Repeated quote was ambiguous');
+      const first = $('ws-cited-text').firstChild.textContent;
+      await click('ws-next-match');
+      assert($('ws-occurrences').textContent.includes('Showing 2') && $('ws-cited-text').firstChild.textContent.length > first.length,
+        'Next occurrence failed to move the highlight');
+      $('ws-citation').close();
+      await click('ws-new');
+      passed('Draft coverage exposes collection gaps independently of the model and repeated quotes can be inspected in context');
+    } finally { window.fetch = nativeFetch; }
+    const memoPicker = navigator.mediaDevices.getDisplayMedia;
+    const memoCanvas = document.createElement('canvas');
+    memoCanvas.width = 900;
+    memoCanvas.height = 260;
+    const ink = memoCanvas.getContext('2d');
+    let pageNumber = 1, memoStream;
+    const paintMemo = setInterval(() => {
+      ink.fillStyle = 'white';
+      ink.fillRect(0, 0, 900, 260);
+      ink.fillStyle = 'black';
+      ink.font = '32px sans-serif';
+      ink.fillText('Fictional project report', 35, 70);
+      ink.fillText(pageNumber === 1 ? 'The budget is 4200 pounds.' : 'Opening day is 15 July.', 35, 145);
+    }, 150);
+    navigator.mediaDevices.getDisplayMedia = async () => memoStream = memoCanvas.captureStream(5);
+    try {
+      await click('ws-share');
+      assert(!$('ws-collection').hidden && $('ws-auto').disabled && $('ws-sources').hidden, 'Sharing bypassed preview');
+      $('ws-confirm').checked = true;
+      $('ws-confirm').onchange();
+      await click('ws-auto');
+      await until(() => $('ws-text').textContent.includes('4200'), 30000);
+      await click('ws-explore-step');
+      $('ws-source-list').querySelector('button').click();
+      $('ws-image-link').focus();
+      await click('ws-image-link');
+      const originalView = $('ws-image').src;
+      pageNumber++;
+      await until(() => $('ws-source-list').children.length === 2, 30000);
+      assert($('ws-zoom').open && $('ws-zoom').querySelector('img').src === originalView &&
+        $('ws-image').src === originalView && $('ws-text').textContent.includes('4200'), 'Live OCR displaced inspected source');
+      $('ws-zoom').close();
+      assert(document.activeElement === $('ws-image-link') && !$('ws-latest').hidden, 'Lost focus after zoom or missing latest view');
+      await click('ws-latest');
+      assert($('ws-text').textContent.includes('15 July'), 'Latest shared source did not open');
+      await click('ws-pause');
+      await click('ws-stop');
+      assert(memoStream.getTracks().every(t => t.readyState === 'ended') && $('ws-source-list').children.length === 2,
+        'Workspace missed a view or failed to release the stream');
+      await click('ws-new');
+      passed('Two changing synthetic shared views require confirmation, run real OCR and release the stream');
+    } finally {
+      clearInterval(paintMemo);
+      memoStream?.getTracks().forEach(track => track.stop());
+      navigator.mediaDevices.getDisplayMedia = memoPicker;
+    }
+    $('app-mode').value = 'audit';
+    await $('app-mode').onchange();
+    assert(!$('audit-app').hidden && $('workspace-app').hidden, 'Audit example did not open');
+
     // The same Odin workflow is exercised through the actual browser bridge.
     let workflowCase = C.newCase(dictionary, 'SYN-ODIN-WORKFLOW', '2025-04-29');
     let workflowState = C.workflowNew();
