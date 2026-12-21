@@ -9,7 +9,7 @@
   result.id = 'browser-result'; result.dataset.status = 'running';
   result.setAttribute('role', 'status'); document.body.prepend(result);
   const findings = [], C = LightenCore, dictionary = LightenAssets.dictionary;
-  const harnessRevision = '2026-12-11.2';
+  const harnessRevision = '2026-12-20.1';
   const report = {
     schema: 'lighten-browser-report/1', startedAt: new Date().toISOString(),
     harnessRevision,
@@ -54,6 +54,7 @@
   };
   const newCase = async (reference = 'SYN-BROWSER') => {
     if (!$('reset').disabled && !$('case-info').hidden && $('case-info').textContent) await click('reset');
+    $('start-options').open = true;
     $('reference').value = reference; $('procedure-date').value = '2025-04-29';
     await submit('case-form');
     assert($('error-summary').hidden, $('error-summary').textContent);
@@ -65,21 +66,27 @@
     lines.forEach((line, index) => ctx.fillText(line, 35, 65 + index * 65));
     return canvas.toDataURL('image/png');
   };
-  const upload = async url => {
+  const imageFile = url => {
     const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
-    const file = new File([bytes], 'fictional.png', { type: 'image/png' });
-    await $('image-file').onchange({ target: { files: [file] } });
+    return new File([bytes], 'fictional.png', { type: 'image/png' });
   };
+  const upload = url => $('image-file').onchange({ target: { files: [imageFile(url)] } });
   const read = async (lines, documentId) => {
     if (!$('review-panel').hidden) await click('add-more');
     await upload(imageURL(lines));
+    assert($('step-review').disabled && $('go-review').disabled && $('step-finish').disabled,
+      'A pending screenshot could be skipped during collection');
     $('document-id').value = documentId; $('document-date').value = '2025-04-29';
     $('relation').value = 'procedure'; $('same-patient').checked = true;
     await submit('capture-form');
     assert($('error-summary').hidden, $('error-summary').textContent);
+    assert($('stay-capture').checked && !$('capture-panel').hidden && $('step-finish').disabled,
+      'A normal manual read should stay in collection until the reviewer finishes reading');
+    await click('go-review');
     assert(!$('review-panel').hidden, 'OCR did not reach review');
   };
   const openField = label => {
+    $('review-tools').open = true;
     $('field-navigation').open = true;
     const button = [...document.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === label);
     assert(button, 'Missing field control ' + label); button.click();
@@ -113,6 +120,35 @@
   // Tests intentionally replace synthetic cases without interactive confirmation.
   const originalConfirm = window.confirm; window.confirm = () => true;
   try {
+    assert($('theme').value === 'dark' && getComputedStyle(document.documentElement).colorScheme === 'dark',
+      'A fresh app must start in dark theme');
+    const luminance = color => {
+      const channels = color.match(/[\d.]+/g).slice(0, 3).map(value => {
+        const channel = Number(value) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    };
+    for (const theme of ['light', 'dark']) {
+      $('theme').value = theme; $('theme').dispatchEvent(new Event('change'));
+      assert(getComputedStyle(document.documentElement).colorScheme === theme, 'Native controls did not switch theme');
+      const control = getComputedStyle($('theme'));
+      const border = luminance(control.borderTopColor), fill = luminance(control.backgroundColor);
+      assert((Math.max(border, fill) + 0.05) / (Math.min(border, fill) + 0.05) >= 3,
+        theme + ' theme has an indistinct control boundary');
+      for (const selector of ['body', '.card', '.privacy', '.muted', '.error', 'input', 'select', 'textarea',
+        'button.primary', '#correction-check', 'dialog', '.steps button[aria-current] span']) {
+        const node = document.querySelector(selector), style = getComputedStyle(node);
+        let parent = node, background = style.backgroundColor;
+        while (background === 'rgba(0, 0, 0, 0)' && parent.parentElement) {
+          parent = parent.parentElement; background = getComputedStyle(parent).backgroundColor;
+        }
+        const ink = luminance(style.color), paper = luminance(background);
+        assert((Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05) >= 4.5,
+          theme + ' theme has low text contrast for ' + selector);
+      }
+    }
+    passed('Dark default and both themes render native controls, text, warnings, errors and dialogs with checked text contrast');
     assert(await withTimeout(Promise.resolve('ready'), 'resolved test operation') === 'ready', 'A completed wait lost its result');
     let waitError;
     try { await withTimeout(new Promise(() => {}), 'synthetic stalled media', 1); }
@@ -186,13 +222,76 @@
     }
     passed('Saved-case reopening waits for loading, selects the draft and enters Review; failed reads/imports unlock controls without navigating');
 
+    await click('quick-demo');
+    assert(!$('capture-panel').hidden && !$('pending-image').hidden && !$('same-patient').checked &&
+      document.activeElement === $('same-patient') && $('capture-count').textContent === '(0 images)', 'Quick demo did not stop at the screenshot confirmation');
+    let quickReads = 0, fictionalOCR = "";
+    const trackQuickRead = C.addCapture;
+    try {
+      C.addCapture = (r, input, ...rest) => {
+        quickReads++;
+        fictionalOCR = input.text;
+        return trackQuickRead(r, input, ...rest);
+      };
+      await submit('capture-form');
+      assert(quickReads === 0 && $('review-panel').hidden, 'Quick demo bypassed confirmation');
+      $('same-patient').checked = true;
+      await submit('capture-form');
+      assert(quickReads === 1 && !$('review-panel').hidden && $('original-preview').open &&
+        !$('review-tools').open && $('review-progress').value === 0, 'Quick demo failed to reach a focused provisional Review');
+      assert($('field-heading').textContent.includes('Weight') && $('value').value === '64.2 kg' &&
+        $('candidates').textContent.includes('64.2 kg') && !$('enlarge-source').disabled,
+        'Quick demo did not present its first sourced measurement: ' + JSON.stringify({
+          field: $('field-heading').textContent, proposed: $('value').value, ocr: fictionalOCR,
+        }));
+      await until(() => $('review-source-image').naturalWidth > 0, 10000);
+      assert($('review-source-image').checkVisibility() &&
+        $('review-source-name').textContent.includes('2025-04-29'),
+        'The original and its document date were not visible beside the proposal');
+      await click('enlarge-source');
+      assert($('source-dialog').open && $('review-progress').value === 0,
+        'Enlarge original did not show the source or changed review progress');
+      await click('close-source');
+    } finally { C.addCapture = trackQuickRead; }
+    await click('reset');
+    passed('One-page demo opens a screenshot directly, requires confirmation and reaches provisional evidence with the original available');
+
+    await click('demo-start');
+    assert($('timeline').children.length === 3 && $('scope-summary').textContent.includes('2025-05-08'), 'Procedure timeline missing');
+    assert(!$('pending-image').hidden && !$('same-patient').checked, 'The full demo did not open its first screenshot');
+    for (const index of [4, 1, 2, 3, 5, 6, 7]) {
+      if (index !== 4) {
+        $('demo-page').selectedIndex = index;
+        await $('demo-page').onchange();
+      }
+      $('same-patient').checked = true;
+      await submit('capture-form');
+      assert($('error-summary').hidden && !$('capture-panel').hidden, 'Demo OCR did not retain the view: ' + $('error-summary').textContent);
+    }
+    assert($('coverage').textContent.includes('Letters 1 · Ward notes 2 · Other / unlabelled 4') && $('source-index').textContent.includes('outside review dates'), 'Stream coverage lost');
+    await click('go-review');
+    assert(!$('review-panel').hidden, 'Demo did not reach review');
+    await click('save-session');
+    const demo = JSON.parse(await downloads.at(-1).text());
+    assert(demo.captures.length === 7 && demo.history.some(e => e.action === 'review_scope'), 'Saved review lost a source or scope');
+    assert(demo.fields.every(field => field.status === 'unreviewed'), 'Demo auto-approved a field');
+    await click('reset');
+    assert($('stay-capture').checked && !$('timeline').children.length && $('demo-picker').hidden, 'Demo leaked into new case');
+    passed('Seven embedded pages including letter and ward notes, procedure timeline, coverage and case isolation');
     await newCase();
     await read(['Fictional training record.', 'Weight: 64.2 kg.', 'Weight: 64.2 kg.'], 'Repeated findings');
     openField('Review 2.03 Weight');
     assert($('value').value === '64.2 kg' && document.querySelector('.evidence-checkbox:checked'),
       'Repeated identical findings prevented a source-linked prepared value');
     $('reviewer').value = 'SR';
+    const implicit = new KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true});
+    $('reviewer').dispatchEvent(implicit);
+    const repeated = new MouseEvent('click', {detail:2, bubbles:true, cancelable:true});
+    $('approve-next').dispatchEvent(repeated);
     await submit('review-form');
+    assert(implicit.defaultPrevented && repeated.defaultPrevented && $('review-progress').value === 0,
+      'Implicit submission or a repeated click bypassed explicit approval');
+    await submit('review-form', 'confirm-field');
     assert($('field-state').textContent === 'Confirmed', 'Confirmation failed');
     await click('save-session');
     const serialized = await downloads.at(-1).text(), saved = JSON.parse(serialized);
@@ -232,7 +331,7 @@
     await read(['Fictional training record.', 'Weight: 64.2 kg.', 'Height: 172 cm.'], 'Guided review');
     assert($('field-heading').textContent.startsWith('2.03 '), 'Review did not start with collected evidence');
     assert(!$('field-navigation').open && $('field-position').textContent.includes('awaiting review'), 'Guided review did not focus on the current field');
-    assert($('correction-editor').hidden && $('value').value === '64.2 kg' && $('decision').value === 'accepted',
+    assert($('correction-editor').hidden && $('value').value === '64.2 kg' && $('choose-value').checked,
       'A supported single proposal did not prefill the decision with its correction inputs hidden');
     assert(!$('reviewer-entry').hidden && !$('reviewer').value, 'A new case inherited reviewer initials');
     const weightProposal = $('proposal-rows').querySelector('.proposal-option:checked');
@@ -260,13 +359,16 @@
       await submit('review-form', 'approve-next');
       assert(guidedApprovals === 0 && document.activeElement === $('reviewer'), 'Missing initials advanced or confirmed the field');
       $('reviewer').value = 'SR'; $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+      assert($('quick-unknown').hidden, 'Insufficient-information shortcut on supported measurement');
       await click('next-field');
       assert(guidedApprovals === 0 && $('field-heading').textContent.startsWith('2.03b ') && document.activeElement === $('field-heading'),
         'Defer approved a field, ignored the evidence queue or lost keyboard focus');
       assert($('correction-editor').hidden && $('value').value === '172 cm', 'The next supported field did not prepare its own proposal');
       assert($('reviewer-entry').hidden && !$('reviewer-summary').hidden && /SR/.test($('reviewer-summary').textContent),
         'Reviewer initials were not reused visibly within the same case');
-      openField('Review 2.03 Weight');
+      const later = [...$('review-groups').querySelectorAll('select')].find(select => select.parentElement.textContent.startsWith('Deferred'));
+      assert(later && later.options.length === 2, 'Deferred work is missing');
+      later.value = '2.03'; later.onchange();
       assert($('value').value === '64.2 kg' && $('field-state').textContent === 'Unconfirmed edit', 'Deferring lost the unapproved proposal draft');
       await click('export-csv');
       assert(!(await downloads.at(-1).text()).includes('"accepted","64.2 kg"'), 'A deferred proposal reached export');
@@ -280,14 +382,43 @@
       assert(guidedApprovals === 1 && $('field-state').textContent === 'Unconfirmed edit', 'Changing a proposal recorded an approval');
       await click('export-csv');
       assert(!(await downloads.at(-1).text()).includes('"accepted","173 cm"'), 'A correction reached export before approval');
+      assert($('correction-check').checkVisibility() && $('discrepancy').textContent.includes('172 cm') &&
+        $('discrepancy').textContent.includes('173 cm'), 'Correction did not identify the conflicting value');
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 1 && document.activeElement === $('review-note'), 'Unexplained correction advanced');
+      $('review-note').value = 'Synthetic OCR correction';
+      $('review-note').dispatchEvent(new Event('input', { bubbles: true }));
+      await submit('review-form', 'approve-next');
+      assert(guidedApprovals === 1 && document.activeElement === $('source-checked'), 'Unchecked correction advanced');
+      await click('check-original');
+      assert($('source-dialog').open && /Guided review/.test($('source-heading').textContent), 'Wrong correction source');
+      await click('close-source');
+      $('source-checked').click();
       const heightSource = document.querySelector('.evidence-checkbox:checked');
       heightSource.checked = false; heightSource.onchange();
+      assert(!$('source-checked').checked, 'Evidence change reused an earlier correction check');
+      await click('find-evidence');
+      assert(document.activeElement === heightSource && !heightSource.checked && $('approve-next').hidden,
+        'Choosing a passage must guide the reviewer without checking it for them');
       await submit('review-form', 'approve-next');
       assert(guidedApprovals === 1 && $('field-heading').textContent.startsWith('2.03b ') && !$('error-summary').hidden,
         'A correction without supporting evidence advanced or confirmed');
       heightSource.checked = true; heightSource.onchange();
-      $('decision').value = 'unknown'; $('decision').onchange();
+      $('review-note').value = 'Note on the previous height.';
+      $('review-note').dispatchEvent(new Event('input', { bubbles: true }));
+      const confirmChange = window.confirm;
+      try {
+        window.confirm = () => false;
+        $('choose-unknown').click();
+        assert($('choose-value').checked && $('value').value === '173 cm' && $('review-note').value,
+          'Cancelling an outcome change lost the draft or switched the radio');
+      } finally { window.confirm = confirmChange; }
+      $('choose-unknown').click();
+      assert($('value-entry').hidden && !$('value').value && !$('code').value && !$('review-note').value &&
+        $('review-note').checkVisibility() && $('review-note').getAttribute('aria-required') === 'true' &&
+        $('quick-unknown').hidden && heightSource.checked, 'Switch kept an old reason or lost the evidence');
       await submit('review-form', 'approve-next');
+      assert(document.activeElement === $('review-note'), 'Missing reason did not focus the visible input');
       assert(guidedApprovals === 1 && $('field-heading').textContent.startsWith('2.03b '), 'Unknown without a reason advanced or confirmed');
       await click('change-reviewer');
       assert(!$('reviewer-entry').hidden && document.activeElement === $('reviewer'), 'Changing reused initials did not reveal and focus their input');
@@ -299,6 +430,37 @@
         'Unknown with a reason failed to advance to the remaining fields');
       await click('save-session');
       let almostDone = JSON.parse(await downloads.at(-1).text());
+      assert(document.activeElement === $('worklist'), 'Last evidence decision did not focus remaining work');
+      assert($('field-editor').hidden && $('pass-end').checkVisibility(), 'Opened an empty field without an explicit choice');
+      await click('pass-finish');
+      assert(document.activeElement === $('finish-heading') && $('finish-rows').children.length === 32 &&
+        $('finish-open').textContent.includes('30 still open') && $('finish-rows').textContent.includes('64.2 kg') &&
+        !$('finish-rows').textContent.includes('173 cm') && $('finish-checks').children.length === 2,
+        'Partial summary missing, incorrect or includes a draft');
+      await click('finish-review');
+      await click('check-unmatched');
+      assert(!$('field-editor').hidden && document.activeElement === $('field-heading'), 'Unmatched fields were inaccessible');
+      assert(!$('correction-editor').hidden && $('change-proposal').hidden && $('approve-next').hidden &&
+        $('confirm-field').hidden && $('reviewer-entry').hidden && !$('decision').querySelector(':checked') &&
+        $('value-entry').hidden && $('reason-entry').hidden && !$('next-field').hidden,
+        'Empty decision needs unselected choices and Defer without unrelated inputs or approval');
+      $('choose-unknown').focus();
+      $('choose-unknown').click();
+      assert(document.activeElement === $('choose-unknown') && $('decision-feedback').getAttribute('role') === 'status' &&
+        $('decision-feedback').textContent.includes($('note-label').textContent), 'Selecting a choice lost focus or failed to announce the next input');
+      assert(!$('quick-unknown').hidden && $('unknown-reason').textContent.includes('Diagnosis') &&
+        !$('review-note').value && guidedApprovals === 2,
+        'Checking Unknown must leave the reason blank and offer a separate suggestion');
+      await click('prepare-unknown');
+      assert($('choose-unknown').checked && $('review-note').value.includes('Diagnosis') &&
+        $('review-progress').value === 2 && guidedApprovals === 2 && $('quick-unknown').hidden,
+        'Drafting Unknown approved the field or lost its reason');
+      const groups = $('review-groups').querySelectorAll('select');
+      const drafts = [...groups].find(select => select.parentElement.textContent.startsWith('Drafts'));
+      assert(drafts && drafts.options.length === 2, 'Draft did not appear exactly once');
+      await click('discard-edit');
+      assert(!$('decision').querySelector(':checked') && $('quick-unknown').hidden && $('approve-next').hidden,
+        'Discard failed to restore an unmatched field');
       assert(almostDone.fields.find(field => field.field === '2.03').reviewer === 'SR' &&
         almostDone.fields.find(field => field.field === '2.03b').reviewer === 'AB',
       'Changing reused initials modified a previous approval or failed to identify the current reviewer');
@@ -312,10 +474,27 @@
       await $('restore').onchange({ target: { files: [almostDoneFile] } });
       assert($('error-summary').hidden && $('field-heading').textContent.startsWith('2.01 ') && $('review-progress').value === 31,
         'Reopening did not select the remaining decision');
-      assert($('correction-editor').hidden && !$('proposal-rows').querySelector('.proposal-option:checked'),
-        'A field without evidence received a prepared finding or visible correction inputs');
-      await click('change-proposal');
-      $('decision').value = 'unknown'; $('decision').onchange();
+      assert(!$('correction-editor').hidden && !$('proposal-rows').querySelector('.proposal-option:checked') &&
+        !$('decision').querySelector(':checked'), 'An unmatched field was preselected after reopen');
+      $('choose-value').click();
+      assert($('value').checkVisibility() && !$('review-note').checkVisibility() && $('evidence-help').checkVisibility(),
+        'Manual value did not show source instructions or hid the input');
+      $('value').value = 'Unsubstantiated test value';
+      $('value').dispatchEvent(new Event('input', { bubbles: true }));
+      await submit('review-form', 'approve-next');
+      assert(document.activeElement === $('manual-source-text') && $('manual-evidence').open &&
+        $('approve-next').hidden && guidedApprovals === 2, 'Unsupported manual value advanced or left the source picker hidden');
+      $('choose-na').click();
+      assert($('review-note').checkVisibility() && $('value-entry').hidden && $('quick-unknown').hidden &&
+        !$('review-note').value && !$('value').value && $('approve-next').textContent.includes('Not applicable'),
+        'Not applicable needs a reason, no prefill, and a distinct approval label');
+      $('reviewer').value = 'SR'; $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+      await submit('review-form', 'approve-next');
+      assert(document.activeElement === $('review-note') && guidedApprovals === 2, 'Blank Not applicable was approved');
+      $('review-note').value = 'Synthetic exclusion reason';
+      $('review-note').dispatchEvent(new Event('input', { bubbles: true }));
+      $('choose-unknown').click();
+      assert(!$('review-note').value && guidedApprovals === 2, 'Reason crossed between unrelated outcomes');
       $('reviewer').value = 'SR'; $('review-note').value = 'Synthetic fixture: information unavailable.';
       await submit('review-form', 'approve-next');
       assert(guidedApprovals === 3 && $('review-progress').value === 32 && !$('review-complete').hidden,
@@ -327,7 +506,198 @@
       assert($('review-progress').value === 31 && $('review-complete').hidden && guidedApprovals === 3,
         'An unfinished edit was counted as approved');
     } finally { C.workflow = beforeGuidedApproval; }
+    passed('Empty fields start with no outcome. Changing choices requires fresh reasons and a separate approval.');
     passed('Evidence-linked proposals prefill without approval; Change reveals corrections; Defer preserves drafts; initials stay case-scoped and each approval advances exactly one field');
+
+    // Simulate OCR that differs from the fictional image, then check a complete
+    // correction, its audit record, and a saved case with a mismatched decision.
+    await click('reset');
+    let misread = C.newCase(dictionary, 'SYN-OCR-CORRECTION', '2025-04-29');
+    misread = C.addCapture(misread, {
+      image: imageURL(['Weight: 64.2 kg.']), width: 1200, height: 720,
+      documentId: 'Fictional measurement', documentDate: '2025-04-29', relation: 'procedure',
+      text: 'Weight: 84.2 kg.', words: [], confidence: 99, samePatient: true,
+    }).record;
+    const reopenCorrection = async data => {
+      const file = new File([C.serializeJSON(data)], 'correction.json', { type: 'application/json' });
+      await $('restore').onchange({ target: { files: [file] } });
+      assert($('error-summary').hidden, $('error-summary').textContent);
+    };
+    await reopenCorrection(misread);
+    await until(() => $('review-source-image').naturalWidth > 0, 10000);
+    assert($('value').value === '84.2 kg' && $('original-preview').open &&
+      $('review-source-image').checkVisibility() &&
+      $('review-source-image').getAttribute('src') === misread.captures[0].image &&
+      $('review-source-name').textContent.includes('2025-04-29'),
+      'A conflicting OCR reading did not show its retained original by default');
+    await click('enlarge-source');
+    assert($('source-dialog').open && $('source-image').getAttribute('src') === misread.captures[0].image &&
+      $('review-progress').value === 0, 'Enlargement did not preserve the original and unapproved decision');
+    await click('close-source');
+    await click('change-proposal');
+    for (const [id, value] of [['value', '64.2 kg'], ['reviewer', 'SR'], ['review-note', 'The image shows 64.2 kg. OCR read 84.2 kg.']]) {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await click('search-value');
+    assert($('search-result').textContent.includes('No exact text match') && !$('source-checked').checked &&
+      $('manual-source-text').selectionStart === $('manual-source-text').selectionEnd, 'Unmatched correction reused an earlier selection');
+    await click('check-original');
+    await click('close-source');
+    $('source-checked').click();
+    await submit('review-form', 'approve-next');
+    await click('go-finish');
+    assert($('save-session').checkVisibility() && $('finish-rows').textContent.includes('64.2 kg') &&
+      !$('finish-rows').textContent.includes('84.2 kg'), 'Summary does not show the confirmed correction');
+    await click('save-session');
+    const corrected = JSON.parse(await downloads.at(-1).text());
+    assert(corrected.history.at(-1).checkedAgainstOriginal, 'Missing checked correction history');
+    await click('reset');
+    await reopenCorrection(corrected);
+    assert($('review-progress').value === 1, 'Checked correction was lost on reopen');
+    await click('reset');
+    corrected.fields.find(f => f.field === '2.03').value = '99 kg';
+    await reopenCorrection(corrected);
+    await click('export-csv');
+    assert($('review-progress').value === 0 && !(await downloads.at(-1).text()).includes('99 kg'),
+      'Changed measurement reused a different correction on reopen');
+    passed('A checked OCR correction survives save and reopen. A changed measurement requires review again.');
+
+    await click('reset');
+    const measurement = text => ({
+      image: imageURL([text]), width: 1200, height: 720, text, documentId: 'Fictional measurements',
+      documentDate: '2025-04-29', relation: 'procedure', words: [], confidence: 99, samePatient: true,
+    });
+    let conflicting = C.newCase(dictionary, 'SYN-RESELECT', '2025-04-29');
+    conflicting = C.addCapture(conflicting, measurement('Weight: 64.2 kg.')).record;
+    conflicting = C.saveDraft(conflicting, '2.03', {
+      status: 'accepted', value: '64.2 kg', reviewer: 'SR', code: '0007', note: 'Earlier fictional note',
+      evidence: [conflicting.candidates.find(c => c.field === '2.03').id],
+    });
+    conflicting = C.addCapture(conflicting, measurement('Weight: 99 kg.')).record;
+    await reopenCorrection(conflicting);
+    assert($('approve-next').hidden && !$('proposal-rows').querySelector(':checked') &&
+      $('proposal-summary').textContent.includes('64.2 kg') && $('reviewer').value === 'SR',
+      'A competing measurement failed to withdraw the selection or erased the draft');
+    $('choose-value').click();
+    assert(!$('value').value && !$('code').value && !$('review-note').value &&
+      !$('withdrawn-entry').hidden && $('earlier-entry').textContent.includes('0007') &&
+      !$('proposal-rows').querySelector(':checked'), 'Manual entry copied a withdrawn decision or lost its reference');
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 0 && document.activeElement === $('value'), 'A blank correction reused the withdrawn weight');
+    chooseProposal('99 kg');
+    assert(!$('approve-next').hidden && $('review-progress').value === 0, 'Choosing a proposal skipped review');
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 1 && $('value').value === '99 kg', 'Explicit conflict resolution failed');
+
+    await click('reset');
+    let size = C.newCase(dictionary, 'SYN-SIZE', '2025-04-29');
+    size = C.addCapture(size, measurement('Duct 5 mm.')).record;
+    const link = C.attachEvidence(size, '7.01', size.captures[0].id, 'Duct 5 mm.');
+    size = C.saveDraft(link.record, '7.01', {
+      status: 'accepted', value: 'Duct 5 mm', reviewer: 'SR', code: '', note: '', evidence: [link.candidateId],
+    });
+    await reopenCorrection(size);
+    assert($('source-checked').checkVisibility() && !$('source-checked').checked &&
+      $('source-check-label').textContent.includes('structure'), 'A named size skipped its identity check');
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 0 && document.activeElement === $('source-checked'), 'Unchecked size was approved');
+    await click('check-original');
+    await click('close-source');
+    $('source-checked').click();
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 1, 'A checked size could not be approved');
+    await click('change-proposal');
+    assert($('size-name').checkVisibility() && $('size-name').value === 'Duct' && $('size-amount').value === '5' &&
+      !$('value').checkVisibility(), 'The editor did not separate the structure from its size');
+    $('size-name').value = 'long';
+    $('size-name').dispatchEvent(new Event('input', { bubbles: true }));
+    assert(!$('source-checked').checked, 'A changed label retained a previous image check');
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 0 && document.activeElement === $('size-name'), 'A qualifier was accepted as a structure');
+    passed('Conflicting drafts require another choice. Named sizes require an original-image check.');
+
+    await click('reset');
+    let device = C.newCase(dictionary, 'SYN-NUMBERED-DEVICE', '2025-04-29');
+    device = C.addCapture(device, measurement('Valve S3 25 mm.')).record;
+    const deviceLink = C.attachEvidence(device, '5.04', device.captures[0].id, 'Valve S3 25 mm.');
+    device = C.saveDraft(deviceLink.record, '5.04', {
+      status: 'accepted', value: '', reviewer: 'SR', code: '', note: '', evidence: [deviceLink.candidateId],
+    });
+    await reopenCorrection(device);
+    for (const [id, value] of [['size-name', 'Valve S3'], ['size-amount', '25']]) {
+      $(id).value = value;
+      $(id).dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    assert($('source-checked').checkVisibility() && !$('discrepancy').textContent, 'Numbered device was misread as multiple measurements');
+    $('source-checked').click();
+    await submit('review-form', 'confirm-field');
+    await click('export-csv');
+    assert((await downloads.at(-1).text()).includes('"accepted","Valve S3 25 mm"'), 'Size inputs failed to round-trip through approval and CSV');
+    passed('A numbered device and a separate millimetre measurement survive approval and export.');
+
+    // The reviewer has typed a value for a field with no search results.
+    await click('reset');
+    let missed = C.newCase(dictionary, 'SYN-MISSED-PASSAGE', '2025-04-29');
+    const supported = 'Fictional finding ALPHA was documented.';
+    for (const text of ['Other observations.', '🫀 Observations.\r\n' + supported + ' Next sentence.']) {
+      missed = C.addCapture(missed, {
+        image: imageURL(text.split('\n')), width: 1200, height: 720,
+        documentId: 'Fictional letter', documentDate: '2025-04-29', relation: 'procedure', text,
+        words: [], confidence: 99, samePatient: true,
+      }).record;
+    }
+    const missedFile = new File([C.serializeJSON(missed)], 'missed.json', { type: 'application/json' });
+    await $('restore').onchange({ target: { files: [missedFile] } });
+    openField('Review 2.01 Diagnosis');
+    $('choose-value').click();
+    $('value').value = 'Fictional finding ALPHA';
+    $('value').dispatchEvent(new Event('input', { bubbles: true }));
+    $('reviewer').value = 'SR';
+    $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+    assert($('find-evidence').checkVisibility() && $('approve-next').hidden && $('confirm-field').hidden &&
+      $('field-save-hint').textContent.includes('draft'), 'No direct route to evidence for a typed value');
+    await click('find-evidence');
+    const picker = $('manual-capture'), sourceText = $('manual-source-text');
+    assert($('manual-evidence').open && document.activeElement === picker && picker.options.length === 2 &&
+      picker.options[0].text !== picker.options[1].text, 'Screenshot picker did not distinguish views');
+    assert(picker.selectedIndex === 1 && sourceText.value.slice(sourceText.selectionStart, sourceText.selectionEnd) === 'Fictional finding ALPHA' &&
+      $('approve-next').hidden && !document.querySelector('.evidence-checkbox:checked'), 'Literal search linked a match or used incorrect offsets');
+    sourceText.select();
+    picker.selectedIndex = 0; picker.onchange();
+    await click('attach-source');
+    assert(!$('error-summary').hidden && document.activeElement === sourceText && $('approve-next').hidden &&
+      $('value').value === 'Fictional finding ALPHA', 'Selection leaked across views or failure erased the value');
+    picker.selectedIndex = 1; picker.onchange();
+    const startOfTerm = sourceText.value.indexOf('ALPHA');
+    sourceText.setSelectionRange(startOfTerm, startOfTerm + 5);
+    $('attach-source').focus();
+    await click('attach-source');
+    const linked = document.querySelector('.evidence-checkbox:checked');
+    assert(linked && $('quote-' + linked.value).textContent === supported && document.activeElement === $('quote-' + linked.value) &&
+      $('value').value === 'Fictional finding ALPHA' && $('reviewer').value === 'SR' && $('error-summary').hidden &&
+      $('approve-next').checkVisibility() && $('find-evidence').hidden && $('review-progress').value === 0,
+      'Linking a selected passage lost context, changed the typed value or approved it: ' + $('error-summary').textContent);
+    await click('save-session');
+    const linkedDraft = JSON.parse(await downloads.at(-1).text());
+    assert(linkedDraft.drafts[0].evidence.join() === linked.value &&
+      linkedDraft.candidates.find(c => c.id === linked.value).captureIds.join() === missed.captures[1].id,
+      'Saved draft points to the wrong screenshot');
+    await submit('review-form', 'approve-next');
+    assert($('review-progress').value === 1, 'Explicit approval failed after manual linking');
+    await click('step-finish');
+    const jump = [...$('finish-rows').querySelectorAll('button')].find(button => button.textContent.startsWith('2.01 '));
+    jump.click();
+    assert($('field-heading').textContent.startsWith('2.01 ') && !$('review-panel').hidden, 'Summary could not reopen a field');
+    $('manual-evidence').open = true;
+    picker.selectedIndex = 0; picker.onchange(); sourceText.select();
+    await click('attach-source');
+    await click('enlarge-source');
+    assert($('source-dialog').open && $('source-position').textContent.includes('view 1 of 2') &&
+      document.querySelectorAll('.evidence-checkbox:checked').length === 2 && $('review-progress').value === 0,
+      'Newly linked view was not shown or the previous approval was retained');
+    await click('close-source');
+    passed('A typed value with no search hits stays provisional until a passage is linked from the chosen screenshot and explicitly approved');
 
     // Controlled transcripts isolate copying/selection from OCR recognition.
     // The browser still decodes each real synthetic PNG before installing it.
@@ -353,6 +723,33 @@
     wordingCase = safeAttached.record;
     const safeCandidateId = safeAttached.candidateId;
     addWordingSource('Weight: 64.2 kg.\nHeight: 172 cm.\nA 25 mm valve was implanted.\nThe defect size was 18 mm.', 'Fictional measured values');
+    const manualFile = new File([C.serializeJSON(wordingCase)], 'manual-review.json', { type: 'application/json' });
+    await $('restore').onchange({ target: { files: [manualFile] } });
+    openField('Review 7.05 Catheter Complications');
+    const support = [...document.querySelectorAll('.evidence-checkbox')].find(box => box.value === safeCandidateId);
+    assert(support && !support.checked && $('decision').checkVisibility() && !$('decision').querySelector(':checked') &&
+      $('approve-next').hidden && $('proposal-options').hidden, 'A passage alone must not select a clinical value or outcome');
+    support.click();
+    assert($('approve-next').hidden && $('review-progress').value === 0, 'Keeping evidence selected a decision');
+    $('choose-value').click();
+    assert($('value').checkVisibility() && $('evidence-help').hidden && !$('value').value, 'Manual entry lost the linked passage');
+    $('value').value = safeWording;
+    $('value').dispatchEvent(new Event('input', { bubbles: true }));
+    $('reviewer').value = 'SR';
+    $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+    await click('save-session');
+    const manualDraft = JSON.parse(await downloads.at(-1).text());
+    assert(manualDraft.drafts.find(d => d.field === '7.05').evidence.join() === safeCandidateId &&
+      manualDraft.fields.find(f => f.field === '7.05').status === 'unreviewed', 'Manual value lost its source or bypassed approval');
+    await submit('review-form', 'approve-next');
+    await click('save-session');
+    const manualDecision = JSON.parse(await downloads.at(-1).text()).fields.find(f => f.field === '7.05');
+    assert(manualDecision.status === 'accepted' && manualDecision.value === safeWording &&
+      manualDecision.evidence.join() === safeCandidateId && $('review-progress').value === 1,
+      'Explicit approval did not retain exactly the chosen passage and manual value');
+    await click('reset');
+    passed('A passage without a suggested value supports deliberate manual entry and exactly one field approval');
+
     wordingCase = C.saveDraft(wordingCase, '7.05', {
       status: 'accepted', value: 'Earlier operator draft', code: 'SYN-UNVERIFIED',
       evidence: [unsafeCandidateId], reviewer: 'SR', note: 'Check the source limitations.',
@@ -659,7 +1056,7 @@
       assert(!$('start-session').disabled && $('manual-case-check').hidden, 'One view/case confirmation did not enable shared reading');
       await click('start-session');
       await withTimeout(readReady, 'automatic reading begins', 10000);
-      await submit('review-form');
+      await submit('review-form', 'confirm-field');
       assert(approvals === 0 && /Open Review/.test($('error-summary').textContent),
         'Hidden review form: approvals=' + approvals + '; error=' + $('error-summary').textContent);
       const probeX = Math.floor(50 * fitted.width / canvas.width), probeY = Math.floor(50 * fitted.height / canvas.height);
@@ -710,12 +1107,12 @@
       assert(!$('proposal-rows').querySelector('.proposal-option:checked') && $('field-warnings').textContent,
         'Conflicting document values were silently preselected or lost their warnings');
       $('reviewer').value = 'SR'; chooseProposal('65.2 kg');
-      assert($('value').value === '65.2 kg' && $('decision').value === 'accepted' &&
+      assert($('value').value === '65.2 kg' && $('choose-value').checked &&
         $('proposal-rows').querySelector('.proposal-option:checked') && approvals === 0,
         'Selecting a conflicting proposal lost its radio choice or skipped the unapproved draft');
       await click('export-csv');
       assert(approvals === 0 && !(await downloads.at(-1).text()).includes('"accepted","65.2 kg"'), 'A suggestion bypassed explicit approval');
-      await submit('review-form');
+      await submit('review-form', 'confirm-field');
       assert(approvals === 1 && $('field-state').textContent === 'Confirmed',
         'Explicit approval: count=' + approvals + '; state=' + $('field-state').textContent + '; error=' + $('error-summary').textContent);
       await click('export-csv');
@@ -855,10 +1252,10 @@
       const firstImage = text.indexOf('data:image/png;base64,');
       assert(firstImage >= 0, 'UI evidence file has no source image');
       approvedFile.bytes[firstImage + 90] ^= 1;
-      await submit('review-form');
+      await submit('review-form', 'confirm-field');
       assert(fileApprovals === 0 && !$('error-summary').hidden, 'Corrupted file source bypassed the approval check');
       approvedFile.bytes = intactBytes;
-      await submit('review-form');
+      await submit('review-form', 'confirm-field');
       assert(fileApprovals === 1 && $('field-state').textContent === 'Confirmed', 'Explicit approval with intact file evidence failed');
       await click('save-session');
       const saved = await approvedFile.getFile();
@@ -985,6 +1382,24 @@
     await click('reset');
     await $('restore').onchange({ target: { files: [new File([JSON.stringify(modelSaved)], 'model-saved.json', { type: 'application/json' })] } });
     assert($('error-summary').hidden && $('review-note').value.includes('Local model interpretation'), 'Reopening lost model draft provenance');
+    $('reviewer').value = 'SR';
+    $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
+    await submit('review-form', 'confirm-field');
+    assert($('review-progress').value === 1, 'A current model proposal could not be reviewed');
+    $('interpretation-synthetic').checked = true;
+    await importModel({ ...modelResult, findings: [] });
+    assert($('error-summary').hidden && $('review-progress').value === 0 && $('approve-next').hidden,
+      'An abstaining model run left the old approval active');
+    await click('export-csv');
+    const afterAbstention = await downloads.at(-1).text();
+    assert(!afterAbstention.includes('"accepted"'), 'Superseded model approval reached CSV');
+    await click('save-session');
+    const abstainedCase = JSON.parse(await downloads.at(-1).text());
+    await click('reset');
+    await reopenCorrection(abstainedCase);
+    await click('export-csv');
+    assert((await downloads.at(-1).text()) === afterAbstention, 'Reopening changed the model approval status');
+    passed('Superseded model findings reopen immediately and export identically before and after saving.');
     await click('reset');
     let staleCase = C.restoreJSON(JSON.stringify(modelSaved));
     staleCase = C.addCapture(staleCase, {
@@ -1113,6 +1528,7 @@
             assert(width > 0 && height > 0 && width * height <= 2100000, 'Crop each screenshot to at most 2.1 million pixels.');
             $('document-id').value = 'Timing view ' + (index + 1); $('document-date').value = '2025-04-29';
             $('relation').value = 'procedure'; $('same-patient').checked = true;
+            $('stay-capture').checked = false; // Measure a single read through Review.
             const started = performance.now(); await submit('capture-form'); const elapsedMs = performance.now() - started;
             assert($('error-summary').hidden && !$('review-panel').hidden && ownsCase(), 'OCR failed or the case changed: ' + $('error-summary').textContent);
             assert($('capture-count').textContent === '(' + (index + 1) + ' images)', 'A screenshot was not retained.');

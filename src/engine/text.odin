@@ -30,21 +30,24 @@ trim :: proc(s: string) -> string {
 	return s[a:b]
 }
 
-utf16_length :: proc(s: string) -> int {
+utf16_length :: proc(s: string, textarea := false) -> int {
 	n := 0
-	for r in s {
+	for r, i in s {
+		if textarea && r == '\r' && i+1 < len(s) && s[i+1] == '\n' {continue}
 		n += 2 if r > 0xffff else 1
 	}
 	return n
 }
 // Stored lighten/2 word offsets are UTF-16 code units, matching browser strings.
 // All internal matching uses UTF-8 byte offsets. Reject offsets inside a surrogate pair.
-byte_offset :: proc(s: string, units: int) -> (int, bool) {
+byte_offset :: proc(s: string, units: int, textarea := false) -> (int, bool) {
 	n := 0
 	for r, i in s {
 		if n == units {
 			return i, true
 		}
+		// A browser textarea exposes CRLF as one LF. Retain the original bytes.
+		if textarea && r == '\r' && i+1 < len(s) && s[i+1] == '\n' {continue}
 		n += 2 if r > 0xffff else 1
 		if n > units {
 			return 0, false
@@ -93,7 +96,7 @@ normalized_offsets :: proc(s: string) -> Normalized {
 	return {strings.to_string(b), offsets[:]}
 }
 
-literal_spans :: proc(content, term: string, boundary: bool, ignore_case := true) -> []Span {
+literal_spans :: proc(content, term: string, boundary: bool, ignore_case := true, first_only := false) -> []Span {
 	result: [dynamic]Span
 	if len(term) == 0 {
 		return nil
@@ -150,6 +153,7 @@ literal_spans :: proc(content, term: string, boundary: bool, ignore_case := true
 			}
 		}
 		append(&result, Span{start, a})
+		if first_only {break}
 	}
 	return result[:]
 }
@@ -280,7 +284,8 @@ context_flags :: proc(excerpt: Excerpt, capture: Capture) -> []string {
 
 extract_candidates :: proc(capture: Capture, dictionary: Dictionary, env: ^Environment) -> []Candidate {
 	result: [dynamic]Candidate
-	groups := make(map[string]int)
+	Group_Key :: struct {field: string, start, end: int}
+	groups := make(map[Group_Key]int)
 	headings := section_headings(capture.text)
 	for row in dictionary.rows {
 		term := trim(row.search_term)
@@ -289,7 +294,7 @@ extract_candidates :: proc(capture: Capture, dictionary: Dictionary, env: ^Envir
 		}
 		for match in literal_spans(capture.text, term, row.match_type == "word_boundary" || utf16_length(term) <= 4) {
 			excerpt := context_at(capture.text, match, headings)
-			key := strings.concatenate({row.field, ":", encode([]int{excerpt.start, excerpt.end})})
+			key := Group_Key{row.field, excerpt.start, excerpt.end}
 			index, exists := groups[key]
 			if !exists {
 				index = len(result)
@@ -297,12 +302,12 @@ extract_candidates :: proc(capture: Capture, dictionary: Dictionary, env: ^Envir
 				append(&result, Candidate{id = fresh_id(env), field = row.field, captureIds = slice.clone([]string{capture.id}), documentId = capture.documentId, documentDate = capture.documentDate, relation = capture.relation, snippet = excerpt.snippet, flags = context_flags(excerpt, capture)})
 			}
 			c := &result[index]
-			c.matches = unique(add(c.matches, capture.text[match.start:match.end]))
+			c.matches = add_unique(c.matches, capture.text[match.start:match.end])
 			if row.value_hint != "" {
-				c.hints = unique(add(c.hints, row.value_hint))
+				c.hints = add_unique(c.hints, row.value_hint)
 			}
 			if row.notes != "" {
-				c.notes = unique(add(c.notes, row.notes))
+				c.notes = add_unique(c.notes, row.notes)
 			}
 		}
 	}

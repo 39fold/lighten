@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:slice"
 import "core:strconv"
 import "core:strings"
+import "core:text/regex"
 
 next_document_name :: proc(record: Record) -> string {
 	used := make(map[string]bool)
@@ -14,7 +15,7 @@ next_document_name :: proc(record: Record) -> string {
 	}
 	for n := 1; ; n += 1 {
 		name := fmt.aprintf("Shared document %d", n)
-		if !used[name] {return name}
+		if !used[name] && !used[strings.concatenate({"[Letter] ",name})] && !used[strings.concatenate({"[Ward] ",name})] && !used[strings.concatenate({"[Other] ",name})] {return name}
 	}
 }
 
@@ -47,7 +48,37 @@ new_case :: proc(dictionary: Dictionary, reference, procedure_date: string, env:
 	return Record{schema = SCHEMA, dictionaryHash = dictionary.sha256, id = fresh_id(env), reference = strings.clone(trim(reference)), procedureDate = procedure_date, created = env.stamp, fields = dictionary_fields(dictionary)}, ""
 }
 
+// Compare exact normalised passages only within the same document and
+// episode. Preserve the first candidate's ID and every contributing view.
+merge_candidates :: proc(previous, incoming: []Candidate, capture: Capture) -> []Candidate {
+	if len(incoming) == 0 {return previous}
+
+	Key :: struct {field, text: string}
+	indices := make(map[Key]int)
+	defer delete(indices)
+	merged := make([dynamic]Candidate, 0, len(previous) + len(incoming))
+	append(&merged, ..previous)
+	for c, i in previous {
+		if !candidate_source(c, capture) {continue}
+		key := Key{c.field, normalize(c.snippet)}
+		if key not_in indices {indices[key] = i}
+	}
+	for c in incoming {
+		key := Key{c.field, normalize(c.snippet)}
+		if i, found := indices[key]; found {
+			existing := &merged[i]
+			existing.captureIds = add_unique(existing.captureIds, capture.id)
+			existing.flags = unique(concat(existing.flags, c.flags))
+		} else {
+			indices[key] = len(merged)
+			append(&merged, c)
+		}
+	}
+	return merged[:]
+}
+
 Add_Result :: struct {record: Record, duplicate: bool, captureId: string}
+
 add_capture :: proc(current: Record, input: Capture, dictionary: Dictionary, env: ^Environment) -> (Add_Result, string) {
 	if err := validate_capture(input, input.samePatient); err != "" {
 		return {}, err
@@ -60,7 +91,8 @@ add_capture :: proc(current: Record, input: Capture, dictionary: Dictionary, env
 	if len(current.captures) >= (MAX_ARCHIVE_CAPTURES if current.fileBacked else MAX_CAPTURES) {
 		return {}, "Capture limit reached. Download your work before continuing."
 	}
-	record := copy_record(current)
+	record := current
+	record.fields = slice.clone(current.fields)
 	capture := input
 	capture.id = fresh_id(env)
 	capture.created = env.stamp if input.capturedAt == "" else input.capturedAt
@@ -68,24 +100,8 @@ add_capture :: proc(current: Record, input: Capture, dictionary: Dictionary, env
 	capture.metadataBytes = capture_metadata_size(capture)
 	record.captures = add(record.captures, capture)
 	incoming := extract_candidates(capture, dictionary, env)
-	for candidate in incoming {
-		index := -1
-		for c, i in record.candidates {
-			if c.field == candidate.field && candidate_source(c, capture) && normalize(c.snippet) == normalize(candidate.snippet) {
-				index = i
-				break
-			}
-		}
-		if index < 0 {
-			record.candidates = add(record.candidates, candidate)
-		} else {
-			c := &record.candidates[index]
-			if !contains(c.captureIds, capture.id) {
-				c.captureIds = add(c.captureIds, capture.id)
-			}
-			c.flags = unique(concat(c.flags, candidate.flags))
-		}
-	}
+	record.candidates = merge_candidates(current.candidates, incoming, capture)
+	record.drafts = reopen_conflicting_drafts(record, incoming)
 	reopened: []string
 	for &field in record.fields {
 		// Any new source can affect a model's cross-document interpretation even
@@ -106,22 +122,56 @@ add_capture :: proc(current: Record, input: Capture, dictionary: Dictionary, env
 	return {record, false, capture.id}, check_case(record)
 }
 
+// Keep the reviewer's text and links, but withdraw the selection when new
+// evidence competes with it. Older saved drafts have no evidence revision.
+reopen_conflicting_drafts :: proc(record: Record, incoming: []Candidate) -> []Draft {
+	drafts := record.drafts
+	copied := false
+	for d, i in record.drafts {
+		if d.status != "accepted" {continue}
+		for c in incoming {
+			if c.field != d.field {continue}
+			if _, conflict := field_assessment(record, d.field); conflict {
+				if !copied {
+					drafts = slice.clone(record.drafts)
+					copied = true
+				}
+				drafts[i].status = "unreviewed"
+			}
+			break
+		}
+	}
+	return drafts
+}
+
+// Draft edits never mutate the prior case. Keep the saved order of other fields.
+update_drafts :: proc(drafts: []Draft, field: string, replacement: Maybe(Decision) = nil) -> []Draft {
+	result := make([dynamic]Draft, 0, len(drafts) + 1)
+	for draft in drafts {
+		if draft.field != field {append(&result, draft)}
+	}
+	if d, ok := replacement.?; ok {
+		append(&result, Draft{field, d.status, d.value, d.code, d.reviewer, d.note, slice.clone(d.evidence)})
+	}
+	return result[:]
+}
+
 save_draft :: proc(current: Record, field: string, d: Decision) -> (Record, string) {
 	if err := validate_decision(current, field, d, false); err != "" {
 		return {}, err
 	}
 	record := current
-	record.drafts = nil
-	for draft in current.drafts {
-		if draft.field != field {
-			record.drafts = add(record.drafts, draft)
-		}
-	}
-	record.drafts = add(record.drafts, Draft{field, d.status, d.value, d.code, d.reviewer, d.note, slice.clone(d.evidence)})
+	record.drafts = update_drafts(current.drafts, field, d)
 	return record, check_case(record)
 }
 
 SOURCE_WORDING_NOTE :: "Source wording (free text; not structured coding)."
+// A reason for a non-value outcome cannot describe a newly chosen value.
+value_note :: proc(d: Decision) -> string {
+	if d.status == "unknown" || d.status == "not_applicable" {return ""}
+	return d.note
+}
+
 Source_Selection :: struct {start, end: int}
 
 source_wording_eligible :: proc(field: string, candidate: Candidate) -> bool {
@@ -177,13 +227,49 @@ prepare_source_wording :: proc(current: Record, field, candidate_id: string, sel
 	for draft in current.drafts {
 		if draft.field == field {previous = as_decision(draft); break}
 	}
-	note := previous.note
+	note := value_note(previous)
 	if !contains(strings.split(note, "\n"), SOURCE_WORDING_NOTE) {
 		note = SOURCE_WORDING_NOTE if trim(note) == "" else strings.concatenate({note, "\n", SOURCE_WORDING_NOTE})
 	}
 	if !valid_text(note) {return {}, "The existing note needs room for the source-wording label before preparing this draft."}
 	d := Decision{status = "accepted", value = value, code = "", reviewer = previous.reviewer if reviewer == "" else reviewer, note = note, evidence = []string{candidate.id}}
 	return save_draft(current, field, d)
+}
+
+// Derive the passage from the selected screenshot, never from the typed value.
+// Keep the sentence and heading around a partial selection, including negation.
+selected_passage :: proc(record: Record, capture_id: string, selection: Source_Selection) -> (string, string) {
+	index := capture_index(record, capture_id)
+	if index < 0 {return "", "Choose a screenshot from this case."}
+	text := record.captures[index].text
+	start, start_ok := byte_offset(text, selection.start, true)
+	end, end_ok := byte_offset(text, selection.end, true)
+	if !start_ok || !end_ok || start >= end || trim(text[start:end]) == "" {
+		return "", "Highlight the sentence that supports your value, then choose Link selected text."
+	}
+	excerpt, err := passage_context(text, start, end)
+	return trim(excerpt.scope), err
+}
+
+// Both manual and model selections must fit in one retained section.
+// The caller supplies nonempty UTF-8 byte bounds within text.
+passage_context :: proc(text: string, first, last: int) -> (Excerpt, string) {
+	chosen := trim(text[first:last])
+	if chosen == "" {return {}, "Choose a nonempty passage."}
+	start := first + strings.index(text[first:last], chosen)
+	end := start + len(chosen)
+	if !valid_text(chosen) {return {}, "Highlight a shorter passage of up to 2,000 characters."}
+	// context_at searches for the next terminator starting at match.end.
+	right := end
+	if contains([]u8{'.', '!', '?'}, text[end-1]) {right -= 1}
+	excerpt := context_at(text, {start, right}, section_headings(text))
+	if excerpt.end < end || !strings.contains(excerpt.scope, chosen) {
+		return {}, "Highlight a passage within one section of the screenshot."
+	}
+	if !valid_text(trim(excerpt.scope)) {
+		return {}, "This section is too long to link with its context. Capture a smaller view including the heading and supporting sentence."
+	}
+	return excerpt, ""
 }
 
 Attach_Result :: struct {record: Record, candidateId: string}
@@ -204,19 +290,61 @@ attach_evidence :: proc(current: Record, field, capture_id, quote: string, env: 
 			return {current, c.id}, ""
 		}
 	}
-	record := copy_record(current)
-	c := Candidate{id = fresh_id(env), field = field, documentId = capture.documentId, documentDate = capture.documentDate, relation = capture.relation, snippet = trim(quote), captureIds = slice.clone([]string{capture_id}), flags = slice.clone([]string{"Source attached manually"}), kind = "manual"}
+	record := current
+	record.fields = slice.clone(current.fields)
+	flags := context_flags(Excerpt{scope = quote, boundary = strings.has_prefix(capture.text, quote) || strings.has_suffix(capture.text, quote)}, capture)
+	flags = add(flags, "Source attached manually")
+	c := Candidate{id = fresh_id(env), field = field, documentId = capture.documentId, documentDate = capture.documentDate, relation = capture.relation, snippet = trim(quote), captureIds = slice.clone([]string{capture_id}), flags = flags, kind = "manual"}
 	record.candidates = add(record.candidates, c)
+	record.drafts = reopen_conflicting_drafts(record, record.candidates[len(current.candidates):])
 	record.fields[field_index(record, field)].status = "unreviewed"
 	record.history = add(record.history, as_value(struct {at, action, field, candidateId: string}{env.stamp, "source_attached", field, c.id}))
 	return {record, c.id}, check_case(record)
 }
 
-review_field :: proc(current: Record, field: string, d: Decision, env: ^Environment) -> (Record, string) {
-	if err := validate_decision(current, field, d, true); err != "" {
-		return {}, err
+// Live approval checks the active selection. Restore and export recheck the
+// stored field independently of any unfinished edits to that same field.
+approval_problem :: proc(record: Record, field: string, d: Decision, checked: bool, saved_model: ^Model_Review = nil) -> Decision_Problem {
+	if d.status == "unreviewed" {return {"Choose a value to approve, Unknown or Not applicable.", "decision"}}
+	if (d.status == "unknown" || d.status == "not_applicable") &&
+	   (strings.contains(d.note, SOURCE_WORDING_NOTE) || strings.contains(d.note, MODEL_NOTE)) {
+		return {"Replace the earlier value note with your reason for this choice.", "review-note"}
 	}
-	record := copy_record(current)
+	if problem := decision_problem(record, field, d, true); problem.message != "" {return problem}
+	if d.status == "accepted" && strings.contains(d.note, MODEL_NOTE) {
+		model := saved_model^ if saved_model != nil else current_model(record)
+		if problem := model_decision_problem(record, field, d, model); problem.message != "" {return problem}
+	}
+	if d.status == "accepted" && saved_model == nil {
+		if _, conflict := field_assessment(record, field); conflict {
+			selected := as_decision(record.fields[field_index(record, field)])
+			if draft, ok := workflow_draft(record, field); ok {selected = as_decision(draft)}
+			if selected.status != "accepted" || selected.value != d.value || len(selected.evidence) != len(d.evidence) {
+				return {"Check the conflicting passages and choose a value or enter a correction.", "decision"}
+			}
+			for id in d.evidence {
+				if !contains(selected.evidence, id) {return {"Check the conflicting passages and choose the supporting evidence again.", "candidates"}}
+			}
+		}
+	}
+	return source_check_problem(record, field, d, checked)
+}
+
+stored_approval_problem :: proc(record: Record, f: Field, model: ^Model_Review) -> Decision_Problem {
+	problem := approval_problem(record, f.field, as_decision(f), false, model)
+	if problem.control == "source-checked" && checked_correction(record, f) {return {}}
+	return problem
+}
+
+review_field :: proc(current: Record, field: string, d: Decision, env: ^Environment, source_checked := false) -> (Record, string) {
+	if problem := approval_problem(current, field, d, source_checked); problem.message != "" {return {}, problem.message}
+	return record_approval(current, field, d, env, source_checked)
+}
+
+@(private="package")
+record_approval :: proc(current: Record, field: string, d: Decision, env: ^Environment, source_checked: bool) -> (Record, string) {
+	record := current
+	record.fields = slice.clone(current.fields)
 	f := &record.fields[field_index(record, field)]
 	before := f^
 	f.status = d.status
@@ -226,13 +354,12 @@ review_field :: proc(current: Record, field: string, d: Decision, env: ^Environm
 	f.note = trim(d.note)
 	f.evidence = slice.clone(d.evidence)
 	f.reviewedAt = env.stamp
-	record.history = add(record.history, as_value(struct {at, action, field: string, before, after: Field}{env.stamp, "field_reviewed", field, before, f^}))
-	record.drafts = nil
-	for draft in current.drafts {
-		if draft.field != field {
-			record.drafts = add(record.drafts, draft)
-		}
-	}
+	record.history = add(record.history, as_value(struct {
+		at, action, field: string,
+		before, after: Field,
+		checkedAgainstOriginal: bool,
+	}{env.stamp, "field_reviewed", field, before, f^, source_checked}))
+	record.drafts = update_drafts(current.drafts, field)
 	return record, check_case(record)
 }
 
@@ -350,33 +477,59 @@ measurement_values :: proc(field, snippet: string) -> []string {
 		pattern = `\b(?:weight|weighs|weighed|body mass)\s*(?::|=|is|of)?\s*([0-9]+(?:\.[0-9]+)?)\s*(kg|kilograms?)\b`
 	case "2.03b":
 		pattern = `\b(?:height|body height|patient height)\s*(?::|=|is|of)?\s*([0-9]+(?:\.[0-9]+)?)\s*(cm|centimetres?|centimeters?|m|metres?|meters?)\b`
-	case "5.04":
+	case "5.04", "7.01":
 		pattern = `\b([0-9]+(?:\.[0-9]+)?)\s*(mm|millimetres?|millimeters?)\b`
 	case:
 		return nil
 	}
-	result: []string
-	for match in regex_matches(snippet, pattern) {
-		n, _ := strconv.parse_f64(match.groups[1])
-		if n <= 0 {
-			continue
+	it, err := regex.create_iterator(snippet, pattern, {.Case_Insensitive, .Unicode}, temporary_allocator = context.allocator)
+	assert(err == nil, "Invalid measurement pattern")
+	defer regex.destroy_iterator(it)
+	// Group strings borrow the immutable snippet. The iterator reuses its
+	// group array, so keep only the text and unit as the deduplication key.
+	Key :: struct {number, unit: string}
+	seen := make(map[Key]bool)
+	defer delete(seen)
+	result := make([dynamic]string, 0, 4)
+	for {
+		match, _, ok := regex.match(&it)
+		if !ok {break}
+		if size_field(field) && !size_boundary(snippet[:match.pos[0][0]]) {continue}
+		unit := "mm"
+		switch field {
+		case "2.03": unit = "kg"
+		case "2.03b": unit = "cm" if match.groups[2][0] == 'c' || match.groups[2][0] == 'C' else "m"
 		}
-		unit := "kg" if field == "2.03" else "mm" if field == "5.04" else "cm" if strings.has_prefix(strings.to_lower(match.groups[2]), "c") else "m"
-		result = add(result, fmt.aprintf("%s %s", match.groups[1], unit))
+		key := Key{match.groups[1], unit}
+		if key in seen {continue}
+		seen[key] = true
+		n, valid := strconv.parse_f64(key.number)
+		if valid && n > 0 {append(&result, fmt.aprintf("%s %s", key.number, unit))}
 	}
-	return unique(result)
+	return result[:]
 }
 
 field_warnings :: proc(record: Record, field: string) -> []string {
-	values, proposals, scopes: []string
+	warnings, _ := field_assessment(record, field)
+	return warnings
+}
+
+field_assessment :: proc(record: Record, field: string) -> ([]string, bool) {
+	Source :: struct {document, date, relation: string}
+	values := make(map[string]bool)
+	proposals := make(map[string]bool)
+	scopes := make(map[Source]bool)
+	defer delete(values)
+	defer delete(proposals)
+	defer delete(scopes)
 	negated, other := false, false
 	for c in record.candidates {
 		if c.field != field {
 			continue
 		}
-		values = concat(values, measurement_values(field, c.snippet))
-		proposals = concat(proposals, suggestions(field, c))
-		scopes = add(scopes, encode([]string{c.documentId, c.documentDate, c.relation}))
+		for value in measurement_values(field, c.snippet) {values[measurement_key(value)] = true}
+		for value in suggestions(field, c) {proposals[proposal_key(field, value)] = true}
+		scopes[Source{c.documentId, c.documentDate, c.relation}] = true
 		if contains(c.flags, "Check negation") {
 			negated = true
 		} else {
@@ -387,19 +540,21 @@ field_warnings :: proc(record: Record, field: string) -> []string {
 	if field == "5.04" && len(scopes) > 0 {
 		result = add(result, "Measurements may refer to vessels or catheters. Check the device identity and enter its size in mm from the source image.")
 	}
-	if len(unique(values)) > 1 {
+	measurements := len(values) > 1
+	alternatives := len(proposals) > 1
+	if measurements {
 		result = add(result, "Different measurements found. Check units, structure, dates and the target procedure before choosing a value.")
 	}
-	if len(unique(proposals)) > 1 && field != "2.03" && field != "2.03b" {
+	if alternatives && field != "2.03" && field != "2.03b" {
 		result = add(result, "Different source values found. Check every passage, document date and procedure relationship; no value has been selected as current.")
 	}
-	if len(unique(scopes)) > 1 {
+	if len(scopes) > 1 {
 		result = add(result, "Evidence spans documents, dates or procedure relationships. Capture order does not establish which finding applies.")
 	}
 	if negated && other {
 		result = add(result, "Negated and other passages are present. Check each finding; a keyword match is not a positive result.")
 	}
-	return result
+	return result, measurements || alternatives || negated && other
 }
 
 collection_event :: proc(current: Record, kind, document_id, reason: string, env: ^Environment) -> (Record, string) {
@@ -432,6 +587,7 @@ export_csv :: proc(record: Record) -> string {
 	}
 	rows = add(rows, strings.join(headers, ","))
 	stats := case_stats(record)
+	model := current_model(record)
 	for f in record.fields {
 		pending := false
 		for d in record.drafts {
@@ -439,7 +595,11 @@ export_csv :: proc(record: Record) -> string {
 				pending = true
 			}
 		}
-		accepted := f.status == "accepted" && !pending
+		status := f.status
+		if pending || (status != "unreviewed" && stored_approval_problem(record, f, &model).message != "") {
+			status = "unreviewed"
+		}
+		accepted := status == "accepted"
 		documents: []string
 		for id in f.evidence {
 			index := candidate_index(record, id)
@@ -457,7 +617,7 @@ export_csv :: proc(record: Record) -> string {
 		if stats.gaps > 0 {
 			coverage = "Visible views only; whole-record completeness is not established. Collection gaps were recorded; revisit the affected views."
 		}
-		cells := []string{record.reference, record.procedureDate, f.field, f.name, "unreviewed" if pending else f.status, f.value if accepted else "", f.code if accepted else "", strings.join(f.evidence, " | "), strings.join(documents, " | "), f.reviewer, f.reviewedAt, note, fmt.aprintf("%d", stats.gaps), coverage}
+		cells := []string{record.reference, record.procedureDate, f.field, f.name, status, f.value if accepted else "", f.code if accepted else "", strings.join(f.evidence, " | "), strings.join(documents, " | "), f.reviewer, f.reviewedAt, note, fmt.aprintf("%d", stats.gaps), coverage}
 		for &s in cells {
 			s = csv_cell(s)
 		}

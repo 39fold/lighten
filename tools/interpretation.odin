@@ -20,7 +20,7 @@ interpretation_probe_request :: proc() -> E.Interpretation_Request {
 	if json.unmarshal_string(read("tests/fixtures/interpretation-probe.json"), &fixture, .JSON) != nil {fail("Invalid synthetic model probe.")}
 	dict := dictionary()
 	request := E.Interpretation_Request{schema = E.INTERPRETATION_REQUEST, caseId = "SYN-MODEL-PROBE", dictionaryHash = dict.sha256, procedureDate = fixture.procedureDate, sources = fixture.sources}
-	for field in E.dictionary_fields(dict) {request.fields = E.add(request.fields, E.Interpretation_Field{field.field, field.name})}
+	request.fields = E.interpretation_fields(E.dictionary_fields(dict))
 	request.requestId = E.interpretation_id(request.caseId, request.dictionaryHash, request.procedureDate, E.interpretation_hashes(request.sources))
 	return request
 }
@@ -29,11 +29,7 @@ interpretation_example :: proc() {
 	request := E.encode(interpretation_probe_request())
 	_, err := interpretation_parse_request(request, dictionary())
 	if err != "" {fail(err)}
-	file, create_err := os.open(os.args[3], {.Write, .Create, .Excl}, {.Read_User, .Write_User})
-	if create_err != nil {fail("Choose a new output file; existing files are never overwritten.")}
-	n, write_err := os.write(file, transmute([]byte)request)
-	os.close(file)
-	if write_err != nil || n != len(request) {fail("Synthetic probe write failed.")}
+	write_model_file(os.args[3], request)
 	fmt.println("Synthetic transcript probe written. It tests the model protocol; it is not an image-backed app case or clinical validation.")
 }
 
@@ -111,21 +107,18 @@ ollama_call :: proc(endpoint, path: string, body := "", timeout_seconds := 180) 
 
 bounded_model_read :: proc(file: ^os.File, limit: int) -> (string, string) {
 	if _, err := os.seek(file, 0, .Start); err != nil {return "", "Cannot read model input/output."}
-	buffer := make([]byte, limit+1)
+	buffer := make([]byte, limit + 1)
+	defer delete(buffer)
 	used := 0
-	for used <= limit {
+	for {
 		n, err := os.read(file, buffer[used:])
 		used += n
-		if used > limit {delete(buffer); return "", "Model input/output exceeds its byte limit."}
-		if err == .EOF || n == 0 && err == nil {
-			result := strings.clone(string(buffer[:used]))
-			delete(buffer)
-			return result, ""
-		}
-		if err != nil {delete(buffer); return "", "Cannot read model input/output."}
+		if used > limit {return "", "Model input/output exceeds its byte limit."}
+		if err != nil && err != .EOF {return "", "Cannot read model input/output."}
+		if err == .EOF || n == 0 {return strings.clone(string(buffer[:used])), ""}
 	}
-	unreachable()
 }
+
 
 interpretation_parse_request :: E.interpretation_parse_request
 
@@ -160,7 +153,8 @@ interpretation_chat_body :: proc(request: E.Interpretation_Request, model: strin
 	schema := interpretation_output_schema()
 	// Conservatively budget one token per input UTF-8 byte plus output and chat
 	// framing. Never trade context coverage for a smaller allocation silently.
-	budget := len(E.encode(request))+len(INTERPRETATION_PROMPT)+len(E.encode(schema))+8192+512
+	content := E.encode(request)
+	budget := len(content) + len(INTERPRETATION_PROMPT) + len(E.encode(schema)) + 8192 + 512
 	context_size := 16384 if budget <= 16384 else 32768
 	assert(budget <= 32768)
 	return E.encode(struct {
@@ -169,7 +163,7 @@ interpretation_chat_body :: proc(request: E.Interpretation_Request, model: strin
 		format: json.Value,
 		stream, think: bool,
 		options: struct {temperature: f64, seed, num_ctx, num_predict: int},
-	}{model, {{"system", INTERPRETATION_PROMPT}, {"user", E.encode(request)}}, schema, false, false, {0, 0, context_size, 8192}})
+	}{model, {{"system", INTERPRETATION_PROMPT}, {"user", content}}, schema, false, false, {0, 0, context_size, 8192}})
 }
 
 interpretation_ollama_result :: proc(request: E.Interpretation_Request, model, digest, version, raw: string) -> (E.Interpretation_Result, string) {
@@ -194,14 +188,41 @@ interpretation_ollama_result :: proc(request: E.Interpretation_Request, model, d
 	return {E.INTERPRETATION_RESULT, request.requestId, request.caseId, request.dictionaryHash, request.procedureDate, model, digest, version, stamp, E.interpretation_hashes(request.sources), findings}, ""
 }
 
+write_model_file :: proc(path, data: string) {
+	file, err := os.open(path, {.Write, .Create, .Excl}, {.Read_User, .Write_User})
+	if err != nil {fail("Cannot create output. Existing files are never overwritten.")}
+	n, write_err := os.write(file, transmute([]byte)data)
+	close_err := os.close(file)
+	if write_err != nil || n != len(data) || close_err != nil {
+		fail("Output write failed. Do not import incomplete files.")
+	}
+}
+
+checkpoint_response :: proc(saved, key: string) -> (string, bool) {
+	if len(saved) <= 64 {return "", false}
+	raw := saved[64:]
+	if saved[:64] != E.source_hash(strings.concatenate({key, raw})) {return "", false}
+	return raw, true
+}
+
+read_checkpoint :: proc(path, key: string) -> (string, bool) {
+	file, err := os.open(path)
+	if err != nil {return "", false}
+	defer os.close(file)
+	saved, problem := bounded_model_read(file, 2_000_000)
+	if problem != "" {return "", false}
+	return checkpoint_response(saved, key)
+}
+
 interpretation_command :: proc(diagnostic := false) {
 	endpoint, model, input_path, output_path := "", "", "", ""
 	diagnostic_path := ""
-	synthetic := false
+	synthetic, resume := false, false
 	timeout_seconds := 180
 	i := 2
 	for i < len(os.args) {
 		key := os.args[i]
+		if key == "--resume" {resume = true; i += 1; continue}
 		if key == "--synthetic" {synthetic = true; i += 1; continue}
 		if i+1 >= len(os.args) {fail("Each model option needs a value.")}
 		value := os.args[i+1]
@@ -239,26 +260,45 @@ interpretation_command :: proc(diagnostic := false) {
 	if diagnostic {fmt.printf("Ollama %s; installed completion model %s; SHA-256 %s. Inference/quality not measured.\n", version, model, digest); return}
 	fmt.printf("Interpreting %d synthetic views using %s. No field is approved by this command.\n", len(request.sources), model)
 	started := time.tick_now()
-	raw, call_err := ollama_call(endpoint, "/api/chat", interpretation_chat_body(request, model), timeout_seconds)
-	if call_err != "" {fail(call_err)}
-	if diagnostic_path != "" {
-		file, create_err := os.open(diagnostic_path, {.Write, .Create, .Excl}, {.Read_User, .Write_User})
-		if create_err != nil {fail("Cannot create a new synthetic diagnostic file.")}
-		n, write_err := os.write(file, transmute([]byte)raw)
-		os.close(file)
-		if write_err != nil || n != len(raw) {fail("Synthetic diagnostic write failed.")}
-		fmt.println("Raw synthetic response saved separately for inspection; it is not an importable interpretation result.")
+	batches, batch_err := E.interpretation_batches(request)
+	if batch_err != "" {fail(batch_err)}
+	if len(batches) > 1 && diagnostic_path != "" {fail("Raw diagnostics require a single batch.")}
+	parts := make([]E.Interpretation_Result, len(batches))
+	for batch, index in batches {
+		fmt.printf("Batch %d of %d (%d views)\n", index + 1, len(batches), len(batch.sources))
+		body := interpretation_chat_body(batch, model)
+		key := E.source_hash(E.encode([]string{request.requestId, body, digest, version}))
+		path := fmt.aprintf("%s.part-%d", output_path, index + 1)
+		cached := resume && os.exists(path)
+		raw: string
+		if cached {
+			ok: bool
+			raw, ok = read_checkpoint(path, key)
+			if !ok {fail("Incomplete or mismatched checkpoint. Choose a new output path.")}
+		} else {
+			call_err: string
+			raw, call_err = ollama_call(endpoint, "/api/chat", body, timeout_seconds)
+			if call_err != "" {fail(call_err)}
+		}
+		if diagnostic_path != "" {write_model_file(diagnostic_path, raw)}
+		part, problem := interpretation_ollama_result(batch, model, digest, version, raw)
+		if problem != "" {fail(problem)}
+		after_digest, after_version, after_err := ollama_identity(endpoint, model)
+		if after_err != "" || after_digest != digest || after_version != version {
+			fail("Model identity changed. No result was written.")
+		}
+		if resume && !cached {
+			checksum := E.source_hash(strings.concatenate({key, raw}))
+			write_model_file(path, strings.concatenate({checksum, raw}))
+		}
+		parts[index] = part
 	}
-	result, result_err := interpretation_ollama_result(request, model, digest, version, raw)
-	if result_err != "" {fail(result_err)}
-	after_digest, after_version, after_err := ollama_identity(endpoint, model)
-	if after_err != "" || after_digest != digest || after_version != version {fail("Ollama/model identity changed during interpretation. Result was not written.")}
-	// Exclusive creation avoids overwriting an intervening file or symlink.
-	file, create_err := os.open(output_path, {.Write, .Create, .Excl}, {.Read_User, .Write_User})
-	if create_err != nil {fail("Cannot create a new result file; existing files are never overwritten.")}
-	bytes := E.encode(result)
-	written, write_err := os.write(file, transmute([]byte)bytes)
-	os.close(file)
-	if write_err != nil || written != len(bytes) {fail("Result write failed; do not import the incomplete file.")}
+	result := parts[0]
+	if len(parts) > 1 {
+		problem: string
+		result, problem = E.combine_batches(request, parts)
+		if problem != "" {fail(problem)}
+	}
+	write_model_file(output_path, E.encode(result))
 	fmt.printf("Protocol checks passed for %d provisional findings in %.2f s. Import the result in paused Review and inspect every source.\n", len(result.findings), time.duration_seconds(time.tick_since(started)))
 }

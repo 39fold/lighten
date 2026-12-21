@@ -2,13 +2,16 @@ package engine
 
 import "core:encoding/json"
 import "core:fmt"
+import "core:slice"
 import "core:strings"
 
 INTERPRETATION_REQUEST :: "lighten-interpretation-request/1"
 INTERPRETATION_RESULT :: "lighten-interpretation-result/1"
-MAX_INTERPRETATION_INPUT :: 16_000
+MAX_INTERPRETATION_INPUT :: 128_000
+MAX_MODEL_BATCH :: 16_000
 MAX_INTERPRETATION_RESULT :: 256_000
 MODEL_NOTE :: "Local model interpretation; verify every claim. Request: "
+PROPOSAL_NOTE :: " Proposal: "
 TEMPORAL_STATES :: []string{"absent", "suspected", "confirmed", "historical", "planned", "unclear", "conflicting"}
 
 Interpretation_Source :: struct {captureId, documentId, documentDate, relation, text: string}
@@ -38,6 +41,13 @@ Interpretation_View :: struct {model, requestId, proposalId: string, stale, canP
 interpretation_source :: proc(capture: Capture) -> Interpretation_Source {
 	return {capture.id, capture.documentId, capture.documentDate, capture.relation, capture.text}
 }
+
+interpretation_fields :: proc(fields: []Field) -> []Interpretation_Field {
+	result := make([]Interpretation_Field, len(fields))
+	for field, i in fields {result[i] = {field.field, field.name}}
+	return result
+}
+
 interpretation_hashes :: proc(sources: []Interpretation_Source) -> []Interpretation_Hash {
 	result := make([]Interpretation_Hash, len(sources))
 	for source, i in sources {result[i] = {source.captureId, source_hash(encode(source))}}
@@ -53,11 +63,17 @@ interpretation_current_id :: proc(record: Record) -> string {
 }
 interpretation_request :: proc(record: Record) -> (Interpretation_Request, string) {
 	if record.id == "" || len(record.captures) == 0 {return {}, "Collect source text before requesting interpretation."}
-	request := Interpretation_Request{schema = INTERPRETATION_REQUEST, caseId = record.id, dictionaryHash = record.dictionaryHash, procedureDate = record.procedureDate}
-	for field in record.fields {request.fields = add(request.fields, Interpretation_Field{field.field, field.name})}
-	for capture in record.captures {request.sources = add(request.sources, interpretation_source(capture))}
-	request.requestId = interpretation_current_id(record)
-	if len(encode(request)) > MAX_INTERPRETATION_INPUT {return {}, "The complete text exceeds the 16 KB interpretation budget. Use a smaller synthetic case; no text was truncated."}
+	request := Interpretation_Request{
+		schema = INTERPRETATION_REQUEST,
+		caseId = record.id,
+		dictionaryHash = record.dictionaryHash,
+		procedureDate = record.procedureDate,
+		fields = interpretation_fields(record.fields),
+		sources = make([]Interpretation_Source, len(record.captures)),
+	}
+	for capture, i in record.captures {request.sources[i] = interpretation_source(capture)}
+	request.requestId = interpretation_id(record.id, record.dictionaryHash, record.procedureDate, interpretation_hashes(request.sources))
+	if _, problem := interpretation_batches(request); problem != "" {return {},problem}
 	return request, ""
 }
 
@@ -101,20 +117,18 @@ interpretation_result_problem :: proc(record: Record, result: Interpretation_Res
 		return "Invalid model result identity, provenance or size."
 	}
 	seen := make(map[string]bool)
-	sources: []Interpretation_Source
-	for entry in result.sourceHashes {
+	sources := make([]Interpretation_Source, len(result.sourceHashes))
+	for entry, i in result.sourceHashes {
 		index := capture_index(record, entry.captureId)
 		if index < 0 || seen[entry.captureId] {return "Model result refers to missing or duplicate sources."}
 		seen[entry.captureId] = true
 		source := interpretation_source(record.captures[index])
 		if source_hash(encode(source)) != entry.sha256 {return "Model source text or document context has changed."}
-		sources = add(sources, source)
+		sources[i] = source
 	}
 	if result.requestId != interpretation_id(result.caseId, result.dictionaryHash, result.procedureDate, result.sourceHashes) {return "Model request checksum does not match."}
 	if current && result.requestId != interpretation_current_id(record) {return "This interpretation is stale. Export and interpret the current collected text again."}
-	fields: []Interpretation_Field
-	for field in record.fields {fields = add(fields, Interpretation_Field{field.field, field.name})}
-	return interpretation_findings_problem(result.findings, sources, fields)
+	return interpretation_findings_problem(result.findings, sources, interpretation_fields(record.fields))
 }
 
 exact_keys :: proc(value: json.Value, keys: []string) -> bool {
@@ -163,92 +177,177 @@ interpretation_import :: proc(record: Record, serialized: string, env: ^Environm
 	if problem := interpretation_result_problem(record, result); problem != "" {return {}, problem}
 	updated := record
 	updated.history = add(record.history, as_value(struct {at, action: string, result: Interpretation_Result}{env.stamp, "model_interpretation", result}))
+	// Import and reopen use the same evidence and proposal checks. A result
+	// can supersede an earlier finding even with identical source hashes.
+	model := Model_Review{result, result.requestId}
+	updated.fields = slice.clone(record.fields)
+	for &f in updated.fields {
+		if f.status == "accepted" && strings.contains(f.note, MODEL_NOTE) &&
+		   stored_approval_problem(updated, f, &model).message != "" {
+			f.status = "unreviewed"
+		}
+	}
+	updated.drafts = reopen_model_drafts(updated, &model)
 	return updated, check_case(updated)
 }
+
+// Decode and hash the sources once when rechecking several decisions.
+Model_Review :: struct {result: Interpretation_Result, currentId: string}
+
+current_model :: proc(record: Record) -> Model_Review {
+	for i := len(record.history)-1; i >= 0; i -= 1 {
+		event := object(record.history[i])
+		if value_string(event["action"]) != "model_interpretation" {continue}
+		result, err := interpretation_parse_result(encode(event["result"]))
+		if err != "" {return {}}
+		return {result, interpretation_current_id(record)}
+	}
+	return {}
+}
+
 interpretation_view :: proc(record: Record, field: string) -> Maybe(Interpretation_View) {
-	for i := len(record.history)-1; i >= 0; i -= 1 {
-		event := object(record.history[i])
-		if value_string(event["action"]) != "model_interpretation" {continue}
-		result, err := interpretation_parse_result(encode(event["result"]))
-		if err != "" {return nil}
-		for finding in result.findings {
-			if finding.field != field {continue}
-			stale := result.requestId != interpretation_current_id(record)
-			conflicting := false
-			for evidence in finding.evidence {if evidence.temporal_state == "conflicting" {conflicting = true}}
-			// Absence-of-information wording is not a patient finding. It must
-			// go through the reviewer's explicit Unknown/other decision route.
-			value := strings.to_lower(normalize(finding.resolved_finding))
-			unsupported := false
-			for prefix in ([]string{"no explicit", "no documented", "not stated", "not documented", "not mentioned", "not available", "insufficient"}) {
-				if strings.has_prefix(value, prefix) {unsupported = true; break}
-			}
-			proposal_id := source_hash(encode(struct {requestId, modelDigest, createdAt: string, finding: Interpretation_Finding}{result.requestId, result.modelDigest, result.createdAt, finding}))
-			return Interpretation_View{result.model, result.requestId, proposal_id, stale, !stale && !conflicting && !unsupported && finding.resolved_finding != "" && !contains([]string{"2.03", "2.03b", "5.01", "5.02", "5.03", "5.04", "7.01", "6.01"}, field), finding}
+	return model_view(current_model(record), field)
+}
+
+model_view :: proc(model: Model_Review, field: string) -> Maybe(Interpretation_View) {
+	result := model.result
+	for finding in result.findings {
+		if finding.field != field {continue}
+		stale := result.requestId != model.currentId
+		conflicting := false
+		for evidence in finding.evidence {if evidence.temporal_state == "conflicting" {conflicting = true}}
+		// Absence-of-information wording is not a patient finding. It must
+		// go through the reviewer's explicit Unknown/other decision route.
+		value := strings.to_lower(normalize(finding.resolved_finding))
+		unsupported := strings.has_prefix(finding.decision_rationale, BATCH_REVIEW)
+		for prefix in ([]string{"no explicit", "no documented", "not stated", "not documented", "not mentioned", "not available", "insufficient"}) {
+			if strings.has_prefix(value, prefix) {unsupported = true; break}
 		}
-		// A newer run supersedes the complete earlier interpretation, including abstentions.
-		return nil
+		proposal_id := source_hash(encode(struct {
+			requestId, model, modelDigest, serverVersion, createdAt: string,
+			finding: Interpretation_Finding,
+		}{result.requestId, result.model, result.modelDigest, result.serverVersion, result.createdAt, finding}))
+		can_prepare := !stale && !conflicting && !unsupported && value != "" && len(finding.evidence) > 0 &&
+		               !contains([]string{"2.03", "2.03b", "5.01", "5.02", "5.03", "5.04", "7.01", "6.01"}, field)
+		return Interpretation_View{result.model, result.requestId, proposal_id, stale, can_prepare, finding}
 	}
+	// A newer run supersedes earlier findings, including abstentions.
 	return nil
 }
+
 interpretation_field_ids :: proc(record: Record) -> []string {
-	for i := len(record.history)-1; i >= 0; i -= 1 {
-		event := object(record.history[i])
-		if value_string(event["action"]) != "model_interpretation" {continue}
-		result, err := interpretation_parse_result(encode(event["result"]))
-		if err != "" || result.requestId != interpretation_current_id(record) {return nil}
-		fields: []string
-		for finding in result.findings {if len(finding.evidence) > 0 {fields = add(fields, finding.field)}}
-		return fields
+	model := current_model(record)
+	if model.result.requestId != model.currentId {return nil}
+	fields := make([dynamic]string, 0, len(model.result.findings))
+	for finding in model.result.findings {
+		if len(finding.evidence) > 0 {append(&fields, finding.field)}
 	}
-	return nil
+	return fields[:]
 }
+
+model_marker :: proc(view: Interpretation_View) -> string {
+	return strings.concatenate({MODEL_NOTE, view.requestId, PROPOSAL_NOTE, view.proposalId})
+}
+
 interpretation_prepare :: proc(record: Record, field, request_id, reviewer: string, env: ^Environment) -> (Record, string) {
 	if field_index(record, field) < 0 {return {}, "Unknown model proposal field."}
 	view, ok := interpretation_view(record, field).?
 	if !ok || !view.canPrepare || view.requestId != request_id {return {}, "No current narrative model proposal is available. Check the sources and use Change for structured measurements."}
 	updated := record
-	ids: []string
+	ids := make([dynamic]string, 0, len(view.finding.evidence))
 	for evidence in view.finding.evidence {
 		index := capture_index(record, evidence.captureId)
 		if index < 0 {return {}, "Model evidence does not belong to this case."}
 		capture := record.captures[index]
 		start := strings.index(capture.text, evidence.supporting_snippet)
 		if start < 0 || trim(evidence.supporting_snippet) == "" {return {}, "The model quote does not match its source."}
-		if strings.contains(capture.text[start+len(evidence.supporting_snippet):], evidence.supporting_snippet) {return {}, "The model quote occurs more than once. Attach the intended source context manually."}
-		excerpt := context_at(capture.text, {start, start+len(evidence.supporting_snippet)}, section_headings(capture.text))
-		attached, err := attach_evidence(updated, field, capture.id, excerpt.scope, env)
+		if strings.last_index(capture.text, evidence.supporting_snippet) != start {return {}, "The model quote occurs more than once. Attach the intended source context manually."}
+		excerpt, problem := passage_context(capture.text, start, start+len(evidence.supporting_snippet))
+		if problem != "" {return {}, "The model quote cannot be linked in full. Use Change and link the supporting passages manually."}
+		attached, err := attach_evidence(updated, field, capture.id, trim(excerpt.scope), env)
 		if err != "" {return {}, "The model quotation needs manual source attachment with its full context."}
 		updated = attached.record
 		// Copy changed metadata even when attach_evidence reused an existing
 		// candidate, so model preparation never mutates the caller's record.
-		updated = copy_record(updated)
+		updated.candidates = slice.clone(updated.candidates)
 		candidate := &updated.candidates[candidate_index(updated, attached.candidateId)]
+		if !strings.contains(candidate.snippet, trim(evidence.supporting_snippet)) {
+			return {}, "The linked passage does not contain the complete model quote. Check the original and link it manually."
+		}
 		candidate.flags = unique(concat(candidate.flags, add(context_flags(excerpt, capture), "Model-cited source: verify the full image and temporal interpretation")))
-		ids = add(ids, attached.candidateId)
+		append(&ids, attached.candidateId)
 	}
 	// Preparing is a draft operation. It cannot approve, infer a code or set Unknown/NA.
-	note := fmt.aprintf("%s%s. %s", MODEL_NOTE, request_id, view.finding.decision_rationale)
-	old_note := record.fields[field_index(record, field)].note
-	if draft, exists := workflow_draft(record, field); exists {old_note = draft.note}
+	note := model_marker(view)
+	previous := as_decision(record.fields[field_index(record, field)])
+	if draft, exists := workflow_draft(record, field); exists {previous = as_decision(draft)}
+	old_note := value_note(previous)
 	// Replace only generated request markers. Preserve the reviewer's other notes.
 	for {
 		index := strings.index(old_note, MODEL_NOTE)
 		if index < 0 {break}
-		end := min(len(old_note), index+len(MODEL_NOTE)+64)
+		start := index+len(MODEL_NOTE)
+		end := start+64
+		if end > len(old_note) || !valid_source_hash(old_note[start:end]) {
+			return {}, "Remove the incomplete model request marker from the old note before preparing a new finding."
+		}
+		if strings.has_prefix(old_note[end:], PROPOSAL_NOTE) {
+			proposal_start := end+len(PROPOSAL_NOTE)
+			end = proposal_start+64
+			if end > len(old_note) || !valid_source_hash(old_note[proposal_start:end]) {
+				return {}, "Remove the incomplete model proposal marker from the old note before preparing a new finding."
+			}
+		}
 		old_note = strings.concatenate({old_note[:index], old_note[end:]})
 	}
 	if trim(old_note) != "" {note = fmt.aprintf("%s\n%s", trim(old_note), note)}
-	return save_draft(updated, field, {status = "accepted", value = view.finding.resolved_finding, reviewer = reviewer, note = note, evidence = unique(ids)})
+	return save_draft(updated, field, {status = "accepted", value = view.finding.resolved_finding, reviewer = reviewer, note = note, evidence = unique(ids[:])})
 }
 
-model_decision_stale :: proc(record: Record, note: string) -> bool {
-	remaining := note
-	for {
-		index := strings.index(remaining, MODEL_NOTE)
-		if index < 0 {return false}
-		remaining = remaining[index+len(MODEL_NOTE):]
-		if len(remaining) < 64 || remaining[:64] != interpretation_current_id(record) {return true}
-		remaining = remaining[64:]
+// A request identifies the source collection. Only the proposal ID also
+// identifies the model run, field, interpretation and exact cited passages.
+model_decision_problem :: proc(record: Record, field: string, d: Decision, model: Model_Review) -> Decision_Problem {
+	marker_start := strings.index(d.note, MODEL_NOTE)
+	if marker_start < 0 {return {}}
+	marker := d.note[marker_start:]
+	if !strings.has_prefix(marker[len(MODEL_NOTE):], model.currentId) || model.currentId == "" {
+		return {"This model draft predates changed evidence. Prepare a new finding or review the value manually and remove its old model note.", "review-note"}
 	}
+	view, ok := model_view(model, field).?
+	if !ok || !view.canPrepare || !strings.has_prefix(marker, model_marker(view)) ||
+	   strings.contains(marker[len(MODEL_NOTE):], MODEL_NOTE) {
+		return {"The original model proposal is no longer current. Prepare the current finding or review this field manually.", "review-note"}
+	}
+	for quote in view.finding.evidence {
+		linked := false
+		for id in d.evidence {
+			index := candidate_index(record, id)
+			if index < 0 {continue}
+			c := record.candidates[index]
+			if c.field == field && contains(c.captureIds, quote.captureId) &&
+			   strings.contains(c.snippet, trim(quote.supporting_snippet)) {
+				linked = true
+				break
+			}
+		}
+		if !linked {
+			return {"A complete model quote is missing from the linked evidence. Prepare the finding again or review it manually and remove the model note.", "review-note"}
+		}
+	}
+	return {}
+}
+
+reopen_model_drafts :: proc(record: Record, model: ^Model_Review) -> []Draft {
+	drafts := record.drafts
+	copied := false
+	for d, i in record.drafts {
+		if d.status != "accepted" || !strings.contains(d.note, MODEL_NOTE) {continue}
+		if model_decision_problem(record, d.field, as_decision(d), model^).message == "" {continue}
+		if !copied {
+			drafts = slice.clone(record.drafts)
+			copied = true
+		}
+		drafts[i].status = "unreviewed"
+	}
+	return drafts
 }

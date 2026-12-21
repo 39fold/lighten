@@ -98,7 +98,9 @@
         if (result.record) result.record = materialize(result.record, record);
         return result;
       },
-      newCase: (dictionary, reference, procedureDate) => materialize(invoke('newCase', { reference, procedureDate })),
+      newCase: (dictionary, reference, procedureDate, scope) => materialize(invoke('newCase', { reference, procedureDate, scope })),
+      streamDocument: (stream, name) => invoke('streamDocument', {stream, name}),
+      scopeView: record => invoke('scopeView', { record: wire(record) }),
       addCapture(record, input) {
         const existing = imageTokens.has(input.image) || images.has(input.image);
         try {
