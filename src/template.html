@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-intranet="">
   <head>
     <link
       rel="icon"
@@ -184,19 +184,21 @@
             <div id="ws-service" hidden>
               <div id="ws-direct">
                 <section class="ask-step">
-                  <h3><span>1</span> Local AI</h3>
+                  <h3><span id="ws-connection-number">1</span> <strong id="ws-service-title">Local AI</strong></h3>
                   <div id="ws-connect-intro">
                     <p id="ws-transfer">By connecting, you authorise requests to your approved Ollama service. Lighten checks installed models without sending document text.</p>
                     <div id="ws-connect-error"></div>
                     <button id="ws-connect" class="primary" aria-describedby="ws-transfer" disabled>Connect to Ollama</button>
                     <details id="ws-setup"><summary>Connection help</summary>
-                      <p>Lighten checks <code>127.0.0.1:11434</code>. A tunnel can lead to another computer. Verify where your service runs before connecting.</p>
-                      <p>Use an installed text model with cloud features disabled (<code>OLLAMA_NO_CLOUD=1</code>). Restart Ollama after changing settings.</p>
-                      <p id="ws-file-help" hidden>If your browser blocks the connection from a downloaded page, use <strong>Manual handoff</strong> below.</p>
+                      <div id="ws-service-help">
+                        <p>Lighten checks <code>127.0.0.1:11434</code>. A tunnel can lead to another computer. Verify where your service runs before connecting.</p>
+                        <p>Use an installed text model with cloud features disabled (<code>OLLAMA_NO_CLOUD=1</code>). Restart Ollama after changing settings.</p>
+                        <p id="ws-file-help" hidden>If your browser blocks downloaded pages, save your workspace and open it from your organisation’s Lighten bookmark, or use <strong>Manual handoff</strong> below.</p>
+                      </div>
                     </details>
                   </div>
                   <div id="ws-connected" hidden>
-                    <strong>Connected to Ollama · Cloud disabled</strong>
+                    <strong id="ws-connected-label">Connected to Ollama · Cloud disabled</strong>
                     <button id="ws-disconnect" class="quiet">Disconnect</button>
                   </div>
                 </section>
@@ -237,7 +239,7 @@
               <button id="ws-ask-clear">Clear selection</button>
             </div>
             <div id="ws-send" hidden>
-              <p>Ollama receives your task, any question, selected text, source details and gap count. Images stay here.</p>
+              <p id="ws-destination">Ollama receives your task, any question, selected text, source details and gap count. Images stay here.</p>
               <p id="ws-run-scope"></p>
               <div id="ws-run-error"></div>
               <button id="ws-run" class="primary" aria-describedby="ws-run-scope" disabled>Summarise</button>
@@ -823,7 +825,7 @@
           <p>
             Images and extracted text are processed inside this browser. This
             audit workflow makes no model connections. The general workspace
-            can send selected text to your approved Ollama service with your permission.
+            can send selected text to the AI service shown in Ask with your permission.
             Neither workflow uses analytics or telemetry. Your case is kept in page memory until you
             download a file. Downloads and the clipboard are managed by your
             browser and operating system.
