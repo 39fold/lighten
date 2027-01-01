@@ -7,9 +7,8 @@
 Turn screenshots and scrolling documents into searchable text. Lighten reads
 printed English offline and keeps each image beside its text for checking.
 
-**[Download Lighten.html](https://github.com/39fold/lighten/releases/download/v1.0.0/Lighten.html)**
-(9.72 MB) ·
-[Release v1.0.0](https://github.com/39fold/lighten/releases/tag/v1.0.0)
+**[Download Lighten.html](https://github.com/39fold/lighten/releases/latest/download/Lighten.html)**
+· [Latest release](https://github.com/39fold/lighten/releases/latest)
 
 Open the downloaded file in a modern desktop browser. Some features depend
 on browser support and device permissions. Reading, search and demos need no
@@ -23,8 +22,9 @@ Store exported files securely. Lighten does not encrypt them.
 **Use fictional material only.** Lighten is experimental and has not been
 clinically validated.
 
-The [repository build](Lighten.html) displays 1.1.0. If IT has deployed it,
-open your organisation’s Lighten bookmark and sign in.
+The download connects to local Ollama only when you choose **Connect to Ollama**.
+If IT has set up an [intranet gateway](#intranet-setup-for-it), open your
+organisation’s Lighten bookmark and sign in to use it.
 
 ## Get started
 
@@ -39,18 +39,18 @@ open your organisation’s Lighten bookmark and sign in.
 
 ## Try the fictional demo
 
-Start in an empty workspace. In **Collect**, choose **Read 12 fictional
-records** (release) or **Try a fictional case** (repository build). In
-**Explore**, try **Find “closure”**. Which procedure went ahead?
+Start in an empty workspace. In **Collect**, choose **Try a fictional case**
+to read 12 records. In **Explore**, try **Find “closure”**. Which procedure
+went ahead?
 
-Stay in **Explore**. In the repository build, reopen **Case guide** after each
+Stay in **Explore**. Reopen **Case guide** after each
 search. Try **Find “weight”** to compare conflicting measurements. **Prepare a
 question about all 12 records** opens **Ask** with all 12 selected and sends
 nothing.
 
 ## Save and reopen
 
-Choose **Save workspace** (**Save** on narrow screens in the repository build).
+Choose **Save workspace** (**Save** on narrow screens).
 Verify the JSON download and tick the confirmation box before closing or
 choosing **New workspace**. To resume, choose **Collect → Open saved workspace**
 and select the file.
@@ -75,7 +75,8 @@ is blocked, paste screenshots instead.
 **Downloaded file.** Use an approved Ollama server with a text model installed.
 Open [Ollama status](http://127.0.0.1:11434/api/status) on the computer running
 Lighten. If you see `"disabled": true` under `cloud`, skip setup and go to
-**Ask**.
+**Ask**. If the downloaded page can't connect, see
+**Ollama works through SSH but Lighten can’t connect** below.
 
 <details>
 <summary>Start Ollama or connect through SSH</summary>
@@ -116,20 +117,14 @@ Leave the terminal open and recheck
 **Intranet.** Use the bookmark provided by IT. Check the server address shown in
 **Ask**. You need only your browser.
 
-In **Ask**, leave limits on **Auto**.
-
-- **Release** - tick the authorisation box, choose **Connect to Ollama** and
-  check the selected model. Open **Preview selected text** before choosing **Run
-  on selected sources**.
-- **Repository build** - choose **Connect to Ollama** or, on the intranet,
-  **Connect to AI**. Select a model, check **Review selection** and choose the
-  task button showing the view count, such as **Summarise 12 views**.
+In **Ask**, leave limits on **Auto**. Choose **Connect to Ollama** or, on the
+intranet, **Connect to AI**. Select a model, check **Review selection** and
+choose the task button showing the view count, such as **Summarise 12 views**.
 
 Connecting sends no document text. Running the task sends selected text, source
 details, gap count, task and any question. Images stay in the browser.
 
-**Manual chat.** Open **Use manual chat without connecting** (release) or
-**Manual handoff** (repository build). Choose **Prepare local prompt**. Copy the
+**Manual chat.** Open **Manual handoff** and choose **Prepare local prompt**. Copy the
 prompt into a fresh approved local chat with cloud features and tools disabled.
 Paste only the JSON reply into Lighten and choose **Check reply and show
 draft**. The clipboard and chat may retain text.
@@ -192,13 +187,14 @@ the separate Lighten tool and a fictional-only file exchange.
 
 <a name="intranet-setup-for-it"></a>
 <details>
-<summary>Intranet setup for IT · repository build only</summary>
+<summary>Intranet setup for IT</summary>
 
 Use a dedicated HTTPS origin with sign-in for both the page and API. Keep Ollama
 private, install only approved text models, set `OLLAMA_NO_CLOUD=1` and restart
 Ollama.
 
-1. Build the tools and HTML as described below. Replace the example with your
+1. Download the source for the [latest release](https://github.com/39fold/lighten/releases/latest)
+   and build the tools and HTML as described below. Replace the example with your
    lowercase HTTPS origin, without a path or trailing slash.
 
    ```sh
@@ -223,8 +219,8 @@ Ollama.
    the page opens on another origin.
 
 **Compatibility.** Intranet drafts record the gateway address. Reopen workspaces
-containing those drafts with the repository build’s standalone or hosted HTML.
-The tagged v1.0.0 release rejects the additional field.
+containing those drafts with the standalone or hosted build of Lighten v1.2.0.
+Lighten v1.0.0 and v1.1.0 reject the additional field.
 
 </details>
 
