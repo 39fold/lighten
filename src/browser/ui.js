@@ -820,7 +820,11 @@
             if (focus) focusResult(result);
           } catch (error) { displayError(error); }
         }
+        function requestFilename() {
+          return filename() + ".lighten.request.json";
+        }
         function renderReview() {
+          $("interpretation-filename").textContent = requestFilename();
           currentReview(); renderTable(); renderEditor();
         }
         function resetSearch() {
@@ -1043,6 +1047,8 @@
             $("field-filter").value = "all";
             $("interpretation-synthetic").checked = false;
             $("interpretation-import").value = "";
+            $("interpretation-options").open = $("interpretation-run").open = $("interpretation-help").open = false;
+            $("interpretation-filename").textContent = $("interpretation-copy-status").textContent = "";
             $("document-id").value = "";
             $("document-date").value = "";
             $("relation").value = "unknown";
@@ -1113,7 +1119,7 @@
             hasStream: !!stream, sharingPending, hasRegion: !!region, previewInterrupted,
             confirmed: $("region-confirm").checked, preparingImage, pendingImage: !!pendingImage,
             writeBlocked: storage.writeBlocked, fileBacked: storage.fileBacked,
-            reviewRequested: workflowState.reviewRequested,
+            reviewRequested: workflowState.reviewRequested, fictionalConfirmed: $("interpretation-synthetic").checked,
           });
           for (const control of view.controls) $(control.id).disabled = control.disabled;
           $("run-ocr").hidden = view.runOCRHidden;
@@ -1178,7 +1184,7 @@
             workflowAction("captured", { captureId: added.captureId });
             $("ocr-status").textContent = `Read locally in ${((performance.now() - started) / 1000).toFixed(1)}s. Check the source before confirming values.`;
             notice(added.duplicate ? "Exact repeat skipped; existing text and evidence retained." :
-              related.length ? "Provisional passages collected. Reading continues; choose Continue to review when ready." :
+              related.length ? "Provisional passages collected. Check the originals before approving." :
                 "Screenshot read and kept. No audit passages were found in this view.");
             return true;
           } catch (error) {
@@ -1488,7 +1494,6 @@
           changed();
           renderCase();
           showStep("capture");
-          notice("Choose or paste a screenshot, or share a document window.");
           return true;
         }
         $("restore").onchange = guard(async (event) => {
@@ -1732,6 +1737,19 @@
         $("close-source").onclick = () => { dialogLoadGeneration++; $("source-dialog").close(); };
         $("previous-source").onclick = () => { if (previousSourceId) openSource(previousSourceId); };
         $("next-source").onclick = () => { if (nextSourceId) openSource(nextSourceId); };
+        $("interpretation-synthetic").onchange = syncSession;
+        $("interpretation-copy").onclick = async () => {
+          const owner = caseGeneration, command = $("interpretation-command");
+          try {
+            await navigator.clipboard.writeText(command.textContent);
+            if (owner === caseGeneration) $("interpretation-copy-status").textContent = "Copied. Replace MODEL before running.";
+          } catch {
+            if (owner !== caseGeneration) return;
+            command.focus();
+            window.getSelection().selectAllChildren(command);
+            $("interpretation-copy-status").textContent = "Command selected. Use your browser’s Copy action.";
+          }
+        };
         $("interpretation-export").onclick = guard(async () => {
           requireCase();
           workflowAction("interpretation_export");
@@ -1745,8 +1763,11 @@
           }
           if (owner !== caseGeneration || original !== record) failure("The case changed while checking its sources. Export the current text again.");
           workflowAction("interpretation_export");
-          download(filename() + ".lighten.request.json", JSON.stringify(C.interpretationRequest(record)), "application/json");
-          notice("Text-only interpretation request downloaded. It contains this case's collected OCR and document context. Use your configured local-server tool, then import its result; no field has been approved.");
+          download(requestFilename(), JSON.stringify(C.interpretationRequest(record)), "application/json");
+          $("interpretation-copy-status").textContent = "";
+          $("interpretation-run").open = true;
+          $("interpretation-instructions").focus();
+          notice("Check your download, then run the command in step 2. Nothing has been sent to Ollama.");
         });
         $("interpretation-import").onchange = guard(async event => {
           const file = event.target.files[0];
@@ -1764,6 +1785,8 @@
             finally { setBusy(false); }
             if (owner !== caseGeneration || original !== record) failure("The case changed while reading the model result. Import it again against the current case.");
             const result = workflowAction("interpretation_import", { serialized });
+            $("interpretation-run").open = $("interpretation-help").open = false;
+            $("interpretation-copy-status").textContent = "";
             renderReview(); focusResult(result);
           } finally { $("interpretation-import").value = ""; }
         });

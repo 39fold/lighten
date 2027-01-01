@@ -257,7 +257,11 @@ workspace_controls_require_explicit_selection_consent_and_quiet_capture :: proc(
 	testing.expect(t, disabled(host, "connect") && disabled(host, "prepare") && disabled(host, "run"))
 	host.confirmed, host.selected = true, true
 	testing.expect(t, !disabled(host, "auto") && !disabled(host, "prepare") && disabled(host, "run"))
-	host.authorised, host.connected = true, true
+	testing.expect(t, !disabled(host, "connect") && disabled(host, "model"))
+	host.connected = true
+	testing.expect(t, disabled(host, "connect") && disabled(host, "model") && disabled(host, "run"))
+	host.authorised = true
+	testing.expect(t, !disabled(host, "model"))
 	testing.expect(t, !disabled(host, "run"))
 	host.modelBlocked = true
 	testing.expect(t, disabled(host, "run") && !disabled(host, "prepare"))
