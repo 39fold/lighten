@@ -39,6 +39,10 @@ organisation’s Lighten bookmark and sign in to use it.
 
 ## Try the fictional demo
 
+[Follow the case on 39fold](https://39fold.github.io/#lighten) to see how
+two records from the same day give different weights.
+[More projects from 39fold](https://39fold.github.io/#work)
+
 Start in an empty workspace. In **Collect**, choose **Try a fictional case**
 to read 12 records. In **Explore**, try **Find “closure”**. Which procedure
 went ahead?
