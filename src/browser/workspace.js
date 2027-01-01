@@ -4,11 +4,13 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   const C = LightenCore, mode = document.getElementById('app-mode');
   const $ = id => document.getElementById('ws-' + id);
   const panel = document.getElementById('workspace-app'), audit = document.getElementById('audit-app');
+  $('file-help').hidden = location.protocol !== 'file:';
   const video = $('video'), preview = $('preview'), selected = new Set();
   let workspace = C.workspaceNew(), active = null, matches = [], warnings = [], dirty = false;
   let source = null, region = null, stream = null, timer, generation = 0;
   let loading = false, picking = false, manual = null, ai = null, handoff = null, models = [];
   let demoIds = [];
+  let authorised = false;
   let step = 'collect', pinned = false, modelInfo = null, plan = null, fitTimer, modelBlocked = true;
   const panes = { collect: $('collect'), explore: $('sources'), ask: $('ai') };
   const call = (op, args) => C.workspaceCall('workspace' + op, workspace, args);
@@ -22,12 +24,17 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     (local ? slot : $('global-error')).append($('error'));
     $('error').textContent = error.message || String(error);
     $('error').hidden = false;
-    if (local) target.setAttribute('aria-describedby', 'ws-error');
+    if (local) target.setAttribute('aria-describedby', ('ws-error ' + (target.getAttribute('aria-describedby') || '')).trim());
     (local ? target : $('error')).focus();
   };
   function clearError() {
     $('error').hidden = true;
-    panel.querySelector('[aria-describedby="ws-error"]')?.removeAttribute('aria-describedby');
+    const retry = panel.querySelector('[aria-describedby~="ws-error"]');
+    if (retry) {
+      const scope = retry.getAttribute('aria-describedby').replace('ws-error', '').trim();
+      if (scope) retry.setAttribute('aria-describedby', scope);
+      else retry.removeAttribute('aria-describedby');
+    }
   }
   const guard = (fn, retry) => async event => {
     if (panel.hidden) return;
@@ -78,7 +85,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     const availability = C.workspaceControls({
       session: session.state, manual: !!manual, loading, preview: !!source, region: !!region,
       confirmed: $('confirm').checked, requesting: !!ai, handoff: !!handoff, selected: !!selected.size,
-      connected: !!models.length, authorised: $('ai-consent').checked,
+      connected: !!models.length, authorised,
       hasViews: !!workspace.captures.length, modelBlocked,
       missingInput: $('task').value === 'question' && !$('question').value.trim(),
     });
@@ -97,14 +104,19 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     const status = [reading ? 'Reading shared window' : paused ? 'Reading paused' : 'Sharing · Preview only',
       processing ? 'OCR in progress' : '', pending ? pending + ' waiting' : '', viewStatus, reason].filter(Boolean).join(' · ');
     if ($('session-status').textContent !== status) $('session-status').textContent = status;
-    $('service').hidden = !selected.size && !models.length && !$('ai-consent').checked;
+    $('service').hidden = !selected.size && !models.length && !ai;
+    $('review-selection').hidden = !selected.size;
+    $('manual').hidden = !selected.size;
     $('ask-note').hidden = !reading && !processing && !pending;
     $('ask-note').textContent = reading ? 'Pause reading above to run a task.' : 'Wait for pending views to finish reading.';
-    $('model-options').hidden = !models.length;
-    $('connect').hidden = !!models.length;
-    $('disconnect').hidden = !models.length;
+    $('connect-intro').hidden = !!models.length;
+    $('connected').hidden = !models.length;
+    $('advanced').hidden = !modelInfo;
     $('direct').hidden = !!handoff;
-    $('manual-label').textContent = handoff ? 'Finish or cancel your manual prompt' : 'Use manual chat without connecting';
+    $('task-number').hidden = !!handoff;
+    $('send').hidden = !modelInfo || !selected.size || !!handoff;
+    $('ai-scope').hidden = !$('send').hidden;
+    $('manual-label').textContent = handoff ? 'Finish or cancel your manual prompt' : 'Manual handoff';
     $('cancel-ai').hidden = !ai;
     $('handoff').hidden = !handoff;
     for (const box of $('source-list').querySelectorAll('input')) box.disabled = $('select-all').disabled;
@@ -191,19 +203,22 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     const list = workspace.captures.filter(c => selected.has(c.id));
     const hidden = list.filter(c => !matches.includes(c.id)).length;
     const scope = list.length + ' of ' + workspace.captures.length + ' views selected for AI' +
-      (hidden ? ' · ' + hidden + ' hidden by search' : '');
-    $('selection').textContent = scope;
+      (hidden ? ', including ' + hidden + ' hidden by search.' : '');
+    for (const id of ['selection', 'ai-scope', 'run-scope', 'manual-scope']) {
+      const summary = $(id);
+      summary.classList.toggle('hidden-selection', hidden > 0);
+      summary.textContent = id === 'ai-scope' && !list.length ? 'Choose the views you want to ask about.' : scope;
+    }
+    updateRunLabel();
     $('ask-selected').textContent = list.length ? 'Ask about ' + list.length + ' selected ' + (list.length === 1 ? 'view' : 'views') : 'Tick views to ask about them';
     $('select-all').textContent = 'Select all ' + workspace.captures.length;
     $('select-none').hidden = $('ask-clear').hidden = !list.length;
     $('select-matches').hidden = !$('query').value.trim() || !matches.length;
     $('select-matches').textContent = 'Select ' + matches.length + (matches.length === 1 ? ' match' : ' matches');
-    $('ai-scope').textContent = list.length ? scope : 'Choose the views to include before connecting to a model.';
     $('ask-all').hidden = list.length === workspace.captures.length;
     $('ask-all').textContent = 'Use all ' + workspace.captures.length + (workspace.captures.length === 1 ? ' view' : ' views');
     $('included').replaceChildren(...list.map(c => node('li', label(c) + (matches.includes(c.id) ? '' : ' · Hidden by search'))));
     $('preview-text').hidden = !list.length;
-    $('run-scope').textContent = $('manual-scope').textContent = scope;
     $('payload').textContent = list.map(c => label(c) + '\n' + c.text).join('\n\n');
     if (step === 'ask') checkFit();
     controls();
@@ -248,9 +263,18 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   }
   $('query').oninput = guard(search);
   $('select-all').onclick = () => select(workspace.captures.map(c => c.id));
-  $('select-none').onclick = () => select([]);
-  $('ask-all').onclick = $('select-all').onclick;
-  $('ask-clear').onclick = $('select-none').onclick;
+  $('select-none').onclick = () => {
+    select([]);
+    ($('select-matches').hidden ? $('select-all') : $('select-matches')).focus();
+  };
+  $('ask-all').onclick = () => {
+    $('select-all').onclick();
+    (models.length ? $('model') : $('connect')).focus();
+  };
+  $('ask-clear').onclick = () => {
+    select([]);
+    $('ask-all').focus();
+  };
   $('ask-selected').onclick = $('ask-step').onclick;
   $('select-matches').onclick = () => select(matches);
   $('use-view').onclick = () => {
@@ -529,6 +553,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     $('find-' + term).onclick = guard(() => {
       $('query').value = term;
       search();
+      $('challenge').open = false;
       $('query').focus();
     });
   }
@@ -626,15 +651,19 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   });
 
 
-  // No discovery on startup or import. All requests use a single fixed origin.
+  // No discovery on startup or import. Only contact the fixed loopback service.
   async function api(job, path, body) {
     job.signal.throwIfAborted();
     const limit = path === 'chat' ? 256000 : 2000000;
     const response = await fetch('http://127.0.0.1:11434/api/' + path, {
-      method: body ? 'POST' : 'GET', credentials: 'omit', redirect: 'error',
-      referrerPolicy: 'no-referrer', cache: 'no-store', signal: job.signal,
+      method: body ? 'POST' : 'GET', credentials: 'omit', mode: 'cors', redirect: 'error',
       headers: body ? { 'Content-Type': 'application/json' } : {},
+      referrerPolicy: 'no-referrer', cache: 'no-store', signal: job.signal,
       body: body ? JSON.stringify(body) : undefined,
+    }).catch(error => {
+      if (!(error instanceof TypeError) || job.signal.aborted) throw error;
+      $('setup').open = true;
+      throw Error('Can’t reach Ollama. Check that Ollama or your tunnel is running at 127.0.0.1:11434, then try again.');
     });
     if (!response.ok || !response.body) throw Error('Ollama could not complete ' + path + ' (HTTP ' + response.status + '). Check local setup and model support.');
     const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
@@ -650,7 +679,9 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
       }
       text += decoder.decode();
     } finally { await reader.cancel().catch(() => {}); }
-    return path === 'chat' ? text : JSON.parse(text);
+    if (path === 'chat') return text;
+    try { return JSON.parse(text); }
+    catch { throw Error('Ollama returned an unreadable response. Check that port 11434 leads to Ollama.'); }
   }
   async function listModels(job) {
     const status = await api(job, 'status');
@@ -694,7 +725,14 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     } catch (error) { $('fit').textContent = error.message; }
     $('fit').classList.toggle('blocked', modelBlocked);
   }
+  function updateRunLabel() {
+    const views = selected.size + (selected.size === 1 ? ' view' : ' views');
+    const task = $('task').value;
+    $('run').textContent = task === 'summary' ? 'Summarise ' + views :
+      task === 'key_points' ? 'Extract key points from ' + views : 'Ask about ' + views;
+  }
   function updateTask() {
+    updateRunLabel();
     $('question-label').hidden = $('task').value !== 'question';
     checkFit();
     controls();
@@ -713,6 +751,8 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     modelInfo = null;
     modelBlocked = true;
     models = [];
+    authorised = false;
+    $('advanced').open = false;
     $('model').replaceChildren(new Option('Connect first', ''));
     $('model-status').textContent = $('fit').textContent = '';
   }
@@ -726,7 +766,6 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   function disconnect() {
     cancelAI();
     clearModels();
-    $('ai-consent').checked = false;
     $('ai-status').textContent = '';
     controls();
   }
@@ -754,7 +793,12 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   function withAI(action) {
     const run = action === 'run';
     return guard(async () => {
-      if (ai || !$('ai-consent').checked) throw Error('Authorise local Ollama before connecting.');
+      if (ai) return;
+      if (action === 'connect') {
+        if ($('connect').disabled || step !== 'ask') return;
+        authorised = true;
+      }
+      if (!authorised) throw Error('Connect to your approved Ollama service first.');
       const job = new AbortController();
       let verified = false;
       if (!run) {
@@ -773,7 +817,11 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
           const available = await listModels(job);
           job.signal.throwIfAborted();
           models = available;
-          $('model').replaceChildren(...models.map(m => new Option(m.name + ' · ' + (m.bytes / 1e9).toFixed(1) + ' GB on disk', m.name)));
+          const prompt = new Option('Select an installed model', '', true, true);
+          prompt.disabled = true;
+          $('model').replaceChildren(prompt, ...models.map(m => new Option(m.name, m.name)));
+          $('ai-status').textContent = '';
+          return;
         }
         const model = models.find(m => m.name === $('model').value);
         if (!model) throw Error('Choose an installed model.');
@@ -787,8 +835,10 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
           return;
         }
         if (modelBlocked) throw Error($('fit').textContent || 'Check the selected model and limits.');
-        if (plan.contextSize !== preview?.contextSize || plan.replyTokens !== preview?.replyTokens)
+        if (plan.contextSize !== preview?.contextSize || plan.replyTokens !== preview?.replyTokens) {
+          $('advanced').open = true;
           throw Error('Model limits changed. Check the updated sizes before running again.');
+        }
         const request = call('Request', requestInput());
         clearTimeout(deadline);
         deadline = setTimeout(() => job.abort(), plan.waitSeconds * 1000);
@@ -809,17 +859,13 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
         $('ai-status').textContent = '';
         if (!verified) clearModels();
         if (job.signal.aborted) throw Error('Ollama timed out. Try fewer views or a smaller model.');
-        if (error instanceof TypeError || error instanceof SyntaxError) {
-          if (location.protocol === 'file:') throw Error('Ollama may block pages opened as files. Open Lighten from an approved loopback web server or use manual chat below.');
-          throw Error('Cannot reach Ollama at 127.0.0.1:11434. Check the service, tunnel and browser permissions, or use manual chat below.');
-        }
         throw error;
       } finally {
         clearTimeout(deadline);
         if (job === ai) {
           ai = null;
           controls();
-          if (!run && modelInfo) $('model').focus();
+          if (!run && models.length) $('model').focus();
         }
       }
     }, run ? 'run' : 'connect');
@@ -832,8 +878,11 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     const retry = models.length ? $('model') : $('connect');
     ($('run').disabled ? retry : $('run')).focus();
   };
-  $('disconnect').onclick = () => { clearError(); disconnect(); $('ai-consent').focus(); };
-  $('ai-consent').onchange = () => { if (!$('ai-consent').checked) disconnect(); else controls(); };
+  $('disconnect').onclick = () => {
+    clearError();
+    disconnect();
+    (selected.size ? $('connect') : $('ask-all')).focus();
+  };
   function canClose() {
     return !(source || dirty || ai || handoff || loading) || confirm('Close this workspace and cancel outstanding work? Check your download first. Unsaved changes will be lost.');
   }
@@ -845,6 +894,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     pinned = false;
     $('answers').replaceChildren();
     demoIds = [];
+    $('challenge').open = true;
     $('demo-key').open = false;
     clearPrompt();
     $('manual').open = false;
@@ -855,7 +905,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     $('title').value = next.title;
     $('task').selectedIndex = $('context').selectedIndex = $('reply-limit').selectedIndex = 0;
     $('task').onchange();
-    $('gaps').open = $('preview-text').open = $('setup').open = $('advanced').open = false;
+    $('gaps').open = $('review-selection').open = $('preview-text').open = $('setup').open = $('advanced').open = false;
     $('error').hidden = true;
     $('error').textContent = '';
     render();

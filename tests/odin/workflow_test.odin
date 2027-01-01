@@ -261,6 +261,11 @@ workflow_case :: proc(env: ^E.Environment) -> (E.Record, E.Workflow_State) {
 	ready := E.workflow_transition(r, waiting.state, {action = "finish_review"}, {}, &env)
 	testing.expect(t, !ready.state.reviewRequested && ready.navigated)
 	testing.expect_value(t, ready.state.step, "review")
+	capture_step := E.workflow_transition(r, ready.state, {action = "navigate", target = "capture"}, {}, &env)
+	manual := E.workflow_transition(r, capture_step.state, {action = "navigate", target = "review"}, {}, &env)
+	testing.expect(t, manual.pause && manual.navigated && !manual.changed && manual.view.confirmed == 0)
+	testing.expect_value(t, manual.notice, ready.notice)
+	testing.expect(t, strings.contains(manual.notice, "original") && capture_step.notice != manual.notice)
 	other := fresh(&env)
 	stale := E.workflow_transition(other, requested.state, {action = "finish_review"}, {}, &env)
 	testing.expect(t, !stale.navigated && !stale.state.reviewRequested && !stale.state.correcting)
@@ -555,8 +560,13 @@ control_disabled :: proc(view: E.Controls_View, id: string) -> bool {
 	host.session.pending, host.busy, host.reviewRequested = 0, false, false
 	view = E.workflow_controls(host)
 	testing.expect(t, !control_disabled(view, "approve-next") && !control_disabled(view, "save-session"))
+	testing.expect(t, control_disabled(view, "interpretation-export") && control_disabled(view, "interpretation-import"))
+	host.fictionalConfirmed = true
+	view = E.workflow_controls(host)
+	testing.expect(t, !control_disabled(view, "interpretation-export") && !control_disabled(view, "interpretation-import"))
 	host.formProblem = true
 	view = E.workflow_controls(host)
+	testing.expect(t, control_disabled(view, "interpretation-export") && control_disabled(view, "interpretation-import"))
 	testing.expect(t, control_disabled(view, "approve-next") && control_disabled(view, "export-csv"))
 }
 

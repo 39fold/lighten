@@ -7,7 +7,7 @@ import "core:fmt"
 Controls_Host :: struct {
 	hasCase, busy, formProblem, hasStream, sharingPending, hasRegion: bool,
 	previewInterrupted, confirmed, preparingImage, pendingImage, writeBlocked, fileBacked: bool,
-	reviewRequested: bool,
+	reviewRequested, fictionalConfirmed: bool,
 	step: string,
 	session: Session_State,
 }
@@ -68,7 +68,8 @@ workflow_controls :: proc(host: Controls_Host) -> Controls_View {
 	control_group(&controls, !host.hasCase || !can_finish || edit_blocked, "step-finish", "go-finish", "pass-finish")
 	control_group(&controls, edit_blocked, "search-value", "approve-next", "confirm-field", "find-evidence",
 	              "attach-source", "prepare-unknown", "next-field", "change-proposal", "change-reviewer")
-	control_group(&controls, !host.hasCase || edit_blocked, "interpretation-export", "interpretation-import")
+	control_group(&controls, !host.hasCase || edit_blocked || !host.fictionalConfirmed, "interpretation-export", "interpretation-import")
+	control_group(&controls, host.busy, "interpretation-synthetic")
 	control_group(&controls, !host.hasCase || save_blocked || host.preparingImage, "choose-evidence-file")
 
 	view := Controls_View{

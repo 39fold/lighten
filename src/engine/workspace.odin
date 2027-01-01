@@ -495,9 +495,10 @@ workspace_controls :: proc(host: Workspace_Host) -> []Control_State {
 	control_group(&controls, !reading, "pause")
 	control_group(&controls, !paused || busy || !host.region || model_busy, "resume")
 	control_group(&controls, busy || reading, "document-change", "save", "export", "new")
-	control_group(&controls, model_busy || !host.authorised || host.manual, "connect")
+	// Connect is the explicit authorisation action. Only a separate Run can send text.
+	control_group(&controls, model_busy || !host.selected || host.connected || host.manual, "connect")
 	control_group(&controls, !host.requesting && !host.connected, "disconnect")
-	control_group(&controls, model_busy || !host.connected, "model")
+	control_group(&controls, model_busy || !host.connected || !host.authorised, "model")
 	task_blocked := model_busy || !host.selected || host.missingInput || busy || reading
 	control_group(&controls, task_blocked || !host.connected || !host.authorised || host.modelBlocked, "run")
 	control_group(&controls, task_blocked, "prepare")

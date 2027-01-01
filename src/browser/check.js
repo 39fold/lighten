@@ -9,7 +9,7 @@
   result.id = 'browser-result'; result.dataset.status = 'running';
   result.setAttribute('role', 'status'); document.body.prepend(result);
   const findings = [], C = LightenCore, dictionary = LightenAssets.dictionary;
-  const harnessRevision = '2026-12-20.1';
+  const harnessRevision = '2027-01-01.1';
   const report = {
     schema: 'lighten-browser-report/1', startedAt: new Date().toISOString(),
     harnessRevision,
@@ -35,6 +35,7 @@
   const passed = message => { findings.push(message); delete report.functional.activeStage; renderResult(); };
   renderResult('RUNNING: starting checks');
   const downloads = [], blobs = new Map();
+  let lastDownloadName = '';
   const createURL = URL.createObjectURL.bind(URL), anchorClick = HTMLAnchorElement.prototype.click;
   const downloadReport = document.createElement('button');
   downloadReport.id = 'download-browser-report'; downloadReport.type = 'button';
@@ -49,8 +50,10 @@
   };
   URL.createObjectURL = blob => { const url = createURL(blob); blobs.set(url, blob); return url; };
   HTMLAnchorElement.prototype.click = function () {
-    if (this.download && blobs.has(this.href)) downloads.push(blobs.get(this.href));
-    else anchorClick.call(this);
+    if (this.download && blobs.has(this.href)) {
+      lastDownloadName = this.download;
+      downloads.push(blobs.get(this.href));
+    } else anchorClick.call(this);
   };
   const newCase = async (reference = 'SYN-BROWSER') => {
     if (!$('reset').disabled && !$('case-info').hidden && $('case-info').textContent) await click('reset');
@@ -137,7 +140,9 @@
       assert((Math.max(border, fill) + 0.05) / (Math.min(border, fill) + 0.05) >= 3,
         theme + ' theme has an indistinct control boundary');
       for (const selector of ['body', '.card', '.privacy', '.muted', '.error', 'input', 'select', 'textarea',
-        'button.primary', '#correction-check', 'dialog', '.steps button[aria-current] span']) {
+        'button.primary', '.file-button.primary', '.reader-sample', '.reader-sample .eyebrow',
+        '.reader-steps button[aria-current]', '.reader-steps button[aria-current] span', 'button.quiet',
+        '#correction-check', 'dialog', '.steps button[aria-current] span']) {
         const node = document.querySelector(selector), style = getComputedStyle(node);
         let parent = node, background = style.backgroundColor;
         while (background === 'rgba(0, 0, 0, 0)' && parent.parentElement) {
@@ -166,7 +171,7 @@
     assert(!$('ws-collect').hidden && $('ws-sources').hidden && $('ws-ai').hidden &&
       $('ws-explore-step').disabled && $('ws-ask-step').disabled, 'Empty workspace exposed later steps');
     const nativeFetch = window.fetch;
-    let chatCount = 0, cloudDisabled = false, stall = false, blocked = false, truncated = false;
+    let chatCount = 0, cloudDisabled = false, stall = false, blocked = false, malformed = false, truncated = false;
     const localModel = {name:'reader:4b', digest:'b'.repeat(64), size:4000000000, details:{format:'gguf'}};
     const routes = [];
     let demoSummary = null, changedLimit = false;
@@ -175,6 +180,7 @@
       const route = url.split('/').at(-1);
       routes.push(route);
       if (blocked) throw new TypeError('Blocked by browser');
+      if (malformed) return new Response('Invalid service response');
       if (stall) return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason)));
       if (route === 'status') return Response.json({cloud:{disabled:cloudDisabled}});
       if (route === 'tags') return Response.json({models:[localModel, ...['embedding','tiny','large-template','compact','oversized'].map(name => ({...localModel,name}))]});
@@ -251,8 +257,12 @@
       $('ws-demo-key').open = false;
       await click('ws-find-weight');
       const results = $('ws-source-list');
+      assert(!$('ws-challenge').open && document.activeElement === $('ws-query') &&
+        $('ws-challenge-heading').checkVisibility(), 'Guided search hid the question or lost search focus');
       assert(results.children.length === 2 && results.textContent.includes('46.2 kg') && results.textContent.includes('42.6 kg'),
         'Missing weight conflict or clipped measurement');
+      $('ws-challenge-heading').click();
+      assert($('ws-challenge').open && $('ws-find-closure').checkVisibility(), 'Case guide did not reopen');
       await click('ws-find-closure');
       assert(results.children.length === 6 && $('ws-query').value === 'closure' &&
         ['cancelled', 'booked', 'completed'].every(word => results.textContent.includes(word)), 'Procedure search lost the change of plan');
@@ -260,10 +270,14 @@
       assert(operation.textContent.includes('17 September 2024') && operation.querySelector('mark')?.textContent === 'closure',
         'Operation excerpt lost the complete date or match');
       passed('The fictional timeline opens all twelve original pages and searches reveal both weights and the cancelled and completed procedures');
+      $('ws-challenge-heading').click();
       await click('ws-demo-question');
       assert(!$('ws-ai').hidden && $('ws-sources').hidden && $('ws-question').value.includes('timeline') && $('ws-selection').textContent.includes('6 hidden') &&
         $('ws-run').disabled && !routes.length, 'Demo changed network or selection without consent');
       assert($('ws-run-scope').textContent.includes('6 hidden') && $('ws-manual-scope').textContent.includes('6 hidden'), 'Missing hidden source warning');
+      const scopes = ['ws-selection', 'ws-ai-scope', 'ws-run-scope', 'ws-manual-scope'].map($);
+      assert(scopes.every(p => p.classList.contains('hidden-selection') && p.textContent.includes('including 6 hidden by search')) &&
+        $('ws-prepare').getAttribute('aria-describedby') === 'ws-manual-scope', 'Hidden selection was not highlighted across both handoffs');
       $('ws-manual').open = true;
       await click('ws-prepare');
       const patientInput = JSON.parse($('ws-prompt').value.split('\n').at(-1));
@@ -272,6 +286,8 @@
       await click('ws-discard-prompt');
       await click('ws-edit-selection');
       await click('ws-select-matches');
+      assert(scopes.every(p => !p.classList.contains('hidden-selection') && !p.textContent.includes('hidden')),
+        'Narrowing the selection left an obsolete warning');
       await click('ws-ask-selected');
       await click('ws-prepare');
       assert(!$('ws-prompt').value.includes('Admission correction') && !$('ws-prompt').value.includes('42.6 kg') &&
@@ -285,11 +301,18 @@
         'Switching tasks lost the twelve views or contacted the model');
       demoSummary = patientInput;
       cloudDisabled = true;
-      $('ws-ai-consent').click();
+      assert(!$('ws-connect').disabled && $('ws-model').disabled && $('ws-send').hidden &&
+        $('ws-connect').getAttribute('aria-describedby') === 'ws-transfer', 'Connect did not clearly request authorisation');
       await click('ws-connect');
+      assert(routes.join() === 'status,tags' && document.activeElement === $('ws-model') &&
+        !$('ws-model').value && $('ws-run').disabled && $('ws-send').hidden,
+        'Connection chose a model or sent text before the user selected it');
       $('ws-model').value = 'large-template';
       await $('ws-model').onchange();
       const contextWindow = $('ws-context'), replyLimit = $('ws-reply-limit');
+      assert($('ws-run').checkVisibility() && $('ws-run').textContent === 'Summarise 12 views' &&
+        $('ws-run-scope').checkVisibility() && !$('ws-advanced').open && !routes.includes('chat'),
+        'Summarise must show its count and source warning before sending');
       assert(contextWindow.value === '0' && replyLimit.value === '0' && !$('ws-run').disabled &&
         $('ws-fit').textContent.includes('Auto · 64K context') && $('ws-fit').textContent.includes('16K reply tokens'),
         'Auto failed to expand for the whole demo: ' + $('ws-fit').textContent);
@@ -345,21 +368,37 @@
         !$('ws-ai').hidden && !routes.length, 'Ask lost selection, hidden count or consent');
       await click('ws-edit-selection');
       await click('ws-select-none');
+      assert(document.activeElement === $('ws-select-matches') &&
+        $('ws-query').value === 'private second view' && $('ws-included').children.length === 0 &&
+        $('ws-ask-selected').disabled && !$('ws-selection').classList.contains('hidden-selection'),
+        'Clear selection lost focus, changed the search or retained hidden views');
+      passed('The case guide folds away on search and selection warnings track visible and hidden sources');
       $('ws-query').value = ''; await $('ws-query').oninput();
       $('ws-source-list').querySelector('input').click();
       await click('ws-ask-selected');
       assert($('ws-included').children.length === 1 && !$('ws-payload').textContent.includes('private second view'), 'Selection did not narrow');
-      $('ws-ai-consent').checked = true;
-      $('ws-ai-consent').onchange();
+      assert($('ws-connect').checkVisibility() && $('ws-task').value === 'summary', 'Summary was not the default');
       blocked = true;
       await click('ws-connect');
-      assert(document.activeElement === $('ws-connect') && $('ws-error').textContent.includes('manual chat') &&
+      assert(document.activeElement === $('ws-connect') && $('ws-error').textContent.includes('127.0.0.1:11434') &&
+        $('ws-setup').open && $('ws-file-help').checkVisibility() === (location.protocol === 'file:') &&
         $('ws-included').children.length === 1 && !chatCount, 'Blocked connection lost recovery path or selection');
       blocked = false;
+      malformed = true;
+      $('ws-setup').open = false;
+      await click('ws-connect');
+      assert($('ws-error').textContent.includes('unreadable response') && !$('ws-setup').open && !chatCount,
+        'A malformed reply was mistaken for a blocked connection');
+      malformed = false;
       await click('ws-connect');
       assert(!$('ws-error').hidden && $('ws-run').disabled && chatCount === 0, 'Cloud-enabled server was trusted');
       assert(document.activeElement === $('ws-connect') && $('ws-connect-error').contains($('ws-error')), 'Connection error stranded focus');
       cloudDisabled = true;
+      await click('ws-connect');
+      const countAfterConnect = routes.length;
+      await click('ws-disconnect');
+      assert($('ws-model').disabled && $('ws-run').disabled && $('ws-send').hidden &&
+        document.activeElement === $('ws-connect') && routes.length === countAfterConnect, 'Disconnect retained a model or made a request');
       await click('ws-connect');
       for (const name of ['embedding', 'tiny', 'oversized']) {
         $('ws-model').value = name;
@@ -368,6 +407,7 @@
       }
       $('ws-model').value = 'compact';
       await $('ws-model').onchange();
+      assert($('ws-run').textContent === 'Summarise 1 view', 'Wrong count in the summary action');
       assert(!$('ws-run').disabled && $('ws-fit').textContent.includes('Auto · 16K context') &&
         [...contextWindow.options, ...replyLimit.options].every(option => option.disabled === (option.value !== '0')),
         'A smaller model lost Auto or advertised unsupported settings');
@@ -379,8 +419,10 @@
       await click('ws-run');
       assert(!routes.includes('chat') && $('ws-error').textContent.includes('limits changed'),
         'Changed model limits were used without showing the new preview');
+      assert($('ws-advanced').open && $('ws-run').getAttribute('aria-describedby') === 'ws-error ws-run-scope', 'A retry hid the source description');
       changedLimit = false;
       await $('ws-model').onchange();
+      assert($('ws-run').getAttribute('aria-describedby') === 'ws-run-scope', 'Clearing the error lost the source description');
       const calls = routes.length;
       replyLimit.value = '32768';
       replyLimit.onchange();
@@ -427,9 +469,9 @@
       await click('ws-save');
       const saved = downloads.pop();
       await click('ws-new');
-      assert(!$('ws-text').textContent && !$('ws-ai-consent').checked, 'New workspace retained old text or consent');
+      assert(!$('ws-text').textContent && $('ws-model').disabled && !$('ws-model').value && $('ws-connected').hidden && $('ws-run').disabled, 'New workspace retained old text or consent');
       await $('ws-open').onchange({target:{files:[saved]}});
-      assert($('ws-error').hidden && $('ws-answers').children.length === 1 && $('ws-source-list').children.length === 2 && !$('ws-ai-consent').checked, 'Restore failed: ' + $('ws-error').textContent);
+      assert($('ws-error').hidden && $('ws-answers').children.length === 1 && $('ws-source-list').children.length === 2 && $('ws-model').disabled && !$('ws-model').value && $('ws-connected').hidden && $('ws-run').disabled, 'Restore failed: ' + $('ws-error').textContent);
       assert(!$('ws-answers').textContent.includes('Earlier draft'), 'Reopening changed source identity');
       const bad = JSON.parse(await saved.text());
       bad.captures[0].width++;
@@ -610,6 +652,8 @@
       await submit('capture-form');
       assert(quickReads === 1 && !$('review-panel').hidden && $('original-preview').open &&
         !$('review-tools').open && $('review-progress').value === 0, 'Quick demo failed to reach a focused provisional Review');
+      assert($('notice').textContent.includes('Review is ready') && !/Reading continues|Continue to review/i.test($('notice').textContent),
+        'The quick demo still directs reviewers to a hidden capture control');
       assert($('field-heading').textContent.includes('Weight') && $('value').value === '64.2 kg' &&
         $('candidates').textContent.includes('64.2 kg') && !$('enlarge-source').disabled,
         'Quick demo did not present its first sourced measurement: ' + JSON.stringify({
@@ -1718,8 +1762,16 @@
     }).record;
     await $('restore').onchange({ target: { files: [new File([C.serializeJSON(modelCase)], 'model-case.json', { type: 'application/json' })] } });
     assert($('error-summary').hidden, $('error-summary').textContent);
-    $('interpretation-synthetic').checked = true;
+    $('interpretation-options').open = true;
+    assert(!$('interpretation-run').open && $('interpretation-export').disabled && $('interpretation-import').disabled,
+      'Model file actions were available before confirming fictional records');
+    $('interpretation-synthetic').click();
+    assert(!$('interpretation-export').disabled && !$('interpretation-import').disabled, 'Fictional confirmation did not enable the file actions');
     await click('interpretation-export');
+    assert($('interpretation-run').open && document.activeElement === $('interpretation-instructions') &&
+      lastDownloadName.endsWith('.lighten.request.json') &&
+      $('interpretation-command').textContent.includes('--input ' + lastDownloadName + ' --output result.json') &&
+      !$('interpretation-command').textContent.includes(modelText), 'Download did not show the next step with the current request filename');
     const modelRequest = JSON.parse(await downloads.at(-1).text());
     assert(modelRequest.schema === 'lighten-interpretation-request/1' && modelRequest.sources[0].text === modelText &&
       !JSON.stringify(modelRequest).includes('data:image') && !JSON.stringify(modelRequest).includes('reviewer'), 'Interpretation request lost text or included images/reviewer data');
@@ -1735,9 +1787,9 @@
     };
     const importModel = value => $('interpretation-import').onchange({ target: { files: [new File([JSON.stringify(value)], 'model-result.json', { type: 'application/json' })] } });
     await importModel({ ...modelResult, caseId: 'foreign-case' });
-    assert(!$('error-summary').hidden, 'Foreign-case model result was accepted');
+    assert(!$('error-summary').hidden && $('interpretation-run').open, 'Foreign-case result was accepted or hid the instructions');
     await importModel(modelResult);
-    assert($('error-summary').hidden, $('error-summary').textContent);
+    assert($('error-summary').hidden && !$('interpretation-run').open, 'Valid result did not finish the file exchange');
     const modelFieldName = dictionary.rows.find(row => row.field === '2.02').field_name;
     openField('Review 2.02 ' + modelFieldName);
     const prepareModel = document.querySelector('.use-model-proposal');
@@ -1757,7 +1809,9 @@
     $('reviewer').dispatchEvent(new Event('input', { bubbles: true }));
     await submit('review-form', 'confirm-field');
     assert($('review-progress').value === 1, 'A current model proposal could not be reviewed');
-    $('interpretation-synthetic').checked = true;
+    assert(!$('interpretation-options').open && !$('interpretation-synthetic').checked && $('interpretation-import').disabled,
+      'Reopening retained the earlier confirmation or open model panel');
+    $('interpretation-synthetic').click();
     await importModel({ ...modelResult, findings: [] });
     assert($('error-summary').hidden && $('review-progress').value === 0 && $('approve-next').hidden,
       'An abstaining model run left the old approval active');
@@ -1780,7 +1834,7 @@
     }).record;
     await $('restore').onchange({ target: { files: [new File([C.serializeJSON(staleCase)], 'model-stale.json', { type: 'application/json' })] } });
     assert($('error-summary').hidden && !document.querySelector('.use-model-proposal') && $('candidates').textContent.includes('Stale:'), 'New evidence did not invalidate the model proposal');
-    $('interpretation-synthetic').checked = true;
+    $('interpretation-synthetic').click();
     await importModel(modelResult);
     assert(!$('error-summary').hidden && $('error-summary').textContent.includes('stale'), 'Stale model result was reimported');
     await click('reset');

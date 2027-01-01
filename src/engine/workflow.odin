@@ -538,6 +538,15 @@ workflow_approve :: proc(current: Record, event: Workflow_Event, result: ^Workfl
 	return record, "", ""
 }
 
+review_ready_notice :: proc(record: Record) -> string {
+	gaps := 0
+	for h in record.history {if value_string(object(h)["action"]) == "collection_gap" {gaps += 1}}
+	if gaps > 0 {
+		return fmt.aprintf("Review is ready. Collection interruptions: %d. Use Read records to inspect and revisit the affected views.", gaps)
+	}
+	return "Review is ready. Check each value against the original before approving."
+}
+
 workflow_transition :: proc(current: Record, previous: Workflow_State, input: Workflow_Event, host: Workflow_Context, env: ^Environment) -> Workflow_Result {
 	event := input
 	state := previous
@@ -607,8 +616,12 @@ workflow_transition :: proc(current: Record, previous: Workflow_State, input: Wo
 			if result.pause && waiting {err = "Collection is paused. Wait for pending screenshots, then choose Continue to review again."}
 			else {
 				result.state.step = event.target
+				if event.target == "review" {result.notice = review_ready_notice(record)}
 				if event.target == "finish" {result.notice = "Check the review status and source coverage before transferring any values."}
-				if event.target == "capture" {result.state.checkpoint = false}
+				if event.target == "capture" {
+					result.state.checkpoint = false
+					result.notice = "Choose or paste a screenshot, or share a document window."
+				}
 				result.navigated = true
 				if event.target != "review" {result.state.reviewRequested = false}
 				result.focus = fmt.aprintf("%s-heading", "case" if event.target == "open" else event.target)
@@ -628,9 +641,7 @@ workflow_transition :: proc(current: Record, previous: Workflow_State, input: Wo
 			queue := review_work(record, result.state.deferred).queue
 			if len(queue) > 0 {result.state.selected = queue[0]}
 			result.navigated, result.focus = true, "review-heading"
-			gaps := 0
-			for h in record.history {if value_string(object(h)["action"]) == "collection_gap" {gaps += 1}}
-			result.notice = fmt.aprintf("Review is ready with %d recorded collection interruptions. Use Read records to inspect and revisit the affected views.", gaps) if gaps > 0 else "Collected evidence is ready. Check the sources before confirming values."
+			result.notice = review_ready_notice(record)
 		}
 	case "corrections": result.state.correcting = event.open
 	case "reviewer": result.state.reviewerEditing = event.open
