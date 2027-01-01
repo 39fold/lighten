@@ -125,6 +125,15 @@ workspace_ai_requires_local_service_and_current_cited_sources :: proc(t: ^testin
 	testing.expect_value(t, err, "")
 	testing.expect_value(t, len(answered.answers), 1)
 	testing.expect_value(t, len(w.answers), 0)
+	testing.expect(t, !strings.contains(E.encode(answered), `"gateway"`))
+	managed, issue := E.workspace_receive(w, request, valid, &env, "https://ai.example.test")
+	testing.expect_value(t, issue, "")
+	restored, restore_err := E.workspace_decode(E.as_value(managed))
+	testing.expect_value(t, restore_err, "")
+	testing.expect_value(t, restored.answers[0].gateway, "https://ai.example.test")
+	managed.answers[0].gateway = "http://ai.example.test/api/chat"
+	_, issue = E.workspace_decode(E.as_value(managed))
+	testing.expect(t, issue != "")
 	later: E.Workspace
 	later, err = E.workspace_add(answered, capture("Revised budget is 4600 pounds."), &env)
 	testing.expect_value(t, err, "")

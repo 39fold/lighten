@@ -4,7 +4,23 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   const C = LightenCore, mode = document.getElementById('app-mode');
   const $ = id => document.getElementById('ws-' + id);
   const panel = document.getElementById('workspace-app'), audit = document.getElementById('audit-app');
+  // Only the deployment tool can set this value. A saved workspace never chooses a server.
+  const intranet = document.documentElement.dataset.intranet;
+  const wrongSite = !!intranet && (location.protocol !== 'https:' || location.origin !== intranet);
   $('file-help').hidden = location.protocol !== 'file:';
+  if (intranet) {
+    $('service-title').textContent = 'Your organisation’s AI';
+    $('transfer').textContent = wrongSite
+      ? 'Open your organisation’s Lighten bookmark to connect. This copy can still read and search offline.'
+      : 'Connect to ' + intranet + ' to see available models. No document text is sent yet.';
+    $('connect').textContent = 'Connect to AI';
+    $('connect').hidden = $('setup').hidden = $('model-options').hidden = wrongSite;
+    $('connection-number').hidden = wrongSite;
+    $('service-help').textContent = 'Use your usual work sign-in. If you cannot connect, check your organisation’s network or contact IT.';
+    $('connected-label').textContent = 'Connected to ' + intranet + ' · Cloud disabled';
+    $('destination').textContent = 'Your task, any question, selected text, source details and gap count go to ' + intranet + '. Images stay here.';
+    $('run').setAttribute('aria-describedby', 'ws-run-scope ws-destination');
+  }
   const video = $('video'), preview = $('preview'), selected = new Set();
   let workspace = C.workspaceNew(), active = null, matches = [], warnings = [], dirty = false;
   let source = null, region = null, stream = null, timer, generation = 0;
@@ -113,7 +129,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     $('connected').hidden = !models.length;
     $('advanced').hidden = !modelInfo;
     $('direct').hidden = !!handoff;
-    $('task-number').hidden = !!handoff;
+    $('task-number').hidden = wrongSite || !!handoff;
     $('send').hidden = !modelInfo || !selected.size || !!handoff;
     $('ai-scope').hidden = !$('send').hidden;
     $('manual-label').textContent = handoff ? 'Finish or cancel your manual prompt' : 'Manual handoff';
@@ -269,7 +285,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   };
   $('ask-all').onclick = () => {
     $('select-all').onclick();
-    (models.length ? $('model') : $('connect')).focus();
+    (wrongSite ? $('task') : models.length ? $('model') : $('connect')).focus();
   };
   $('ask-clear').onclick = () => {
     select([]);
@@ -314,7 +330,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
       article.className = 'workspace-answer';
       article.dataset.id = answer.id;
       article.append(node('h4', answer.question || (answer.task === 'summary' ? 'Summary' : 'Key points')),
-        node('p', answer.model + ' · ' + answer.created + ' · Unverified draft'));
+        node('p', answer.model + (answer.gateway ? ' via ' + answer.gateway : '') + ' · ' + answer.created + ' · Unverified draft'));
       const coverage = node('p', status);
       coverage.className = 'coverage';
       article.append(coverage);
@@ -651,20 +667,31 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
   });
 
 
-  // No discovery on startup or import. Only contact the fixed loopback service.
+  // No discovery on startup or import. The authenticated gateway is same-origin only.
   async function api(job, path, body) {
     job.signal.throwIfAborted();
+    if (wrongSite) throw Error('Open your organisation’s Lighten bookmark to connect.');
     const limit = path === 'chat' ? 256000 : 2000000;
-    const response = await fetch('http://127.0.0.1:11434/api/' + path, {
-      method: body ? 'POST' : 'GET', credentials: 'omit', mode: 'cors', redirect: 'error',
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+    const base = intranet ? intranet + '/lighten-ai/api/' : 'http://127.0.0.1:11434/api/';
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    if (intranet) headers['X-Lighten-Request'] = '1';
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET', credentials: intranet ? 'same-origin' : 'omit',
+      mode: intranet ? 'same-origin' : 'cors', redirect: 'error', headers,
       referrerPolicy: 'no-referrer', cache: 'no-store', signal: job.signal,
       body: body ? JSON.stringify(body) : undefined,
     }).catch(error => {
       if (!(error instanceof TypeError) || job.signal.aborted) throw error;
       $('setup').open = true;
+      if (intranet) throw Error('Can’t reach your organisation’s AI. Check your network and sign-in, then try again.');
       throw Error('Can’t reach Ollama. Check that Ollama or your tunnel is running at 127.0.0.1:11434, then try again.');
     });
+    if (intranet) {
+      if (response.status === 401 || response.status === 403)
+        throw Error('Access denied. Sign in through your Lighten bookmark or ask IT for access.');
+      if (!response.ok || response.headers.get('X-Lighten-Gateway') !== '1')
+        throw Error('Your organisation’s AI service is unavailable. Try again later or contact IT.');
+    }
     if (!response.ok || !response.body) throw Error('Ollama could not complete ' + path + ' (HTTP ' + response.status + '). Check local setup and model support.');
     const reader = response.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
     let bytes = 0, text = '';
@@ -681,12 +708,17 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     } finally { await reader.cancel().catch(() => {}); }
     if (path === 'chat') return text;
     try { return JSON.parse(text); }
-    catch { throw Error('Ollama returned an unreadable response. Check that port 11434 leads to Ollama.'); }
+    catch { throw Error(intranet ? 'Your organisation’s AI returned an unreadable response. Contact IT.' :
+      'Ollama returned an unreadable response. Check that port 11434 leads to Ollama.'); }
   }
   async function listModels(job) {
     const status = await api(job, 'status');
     const tags = await api(job, 'tags');
-    return C.workspaceModels(status, tags);
+    try { return C.workspaceModels(status, tags); }
+    catch (error) {
+      if (intranet) throw Error('No verified local models are available. Ask IT to check the models and confirm cloud features are disabled.');
+      throw error;
+    }
   }
   async function checkModel(job, model) {
     const available = await listModels(job);
@@ -795,7 +827,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
     return guard(async () => {
       if (ai) return;
       if (action === 'connect') {
-        if ($('connect').disabled || step !== 'ask') return;
+        if (wrongSite || $('connect').disabled || step !== 'ask') return;
         authorised = true;
       }
       if (!authorised) throw Error('Connect to your approved Ollama service first.');
@@ -811,7 +843,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
       controls();
       const preview = plan;
       let deadline = setTimeout(() => job.abort(), 15000);
-      $('ai-status').textContent = 'Checking local Ollama…';
+      $('ai-status').textContent = intranet ? 'Checking your organisation’s AI…' : 'Checking local Ollama…';
       try {
         if (action === 'connect') {
           const available = await listModels(job);
@@ -849,7 +881,7 @@ globalThis.LightenWorkspace = { mount({ pool, download, releaseStream, auditActi
         verified = false;
         await checkModel(job, model);
         verified = true;
-        workspace = call('Receive', { request, serialized });
+        workspace = call('Receive', { request, serialized, gateway: intranet });
         changed();
         render();
         $('ai-status').textContent = 'Draft ready. Check the quotations against the images.';

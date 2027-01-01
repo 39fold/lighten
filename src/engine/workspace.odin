@@ -3,6 +3,7 @@ package engine
 import "core:encoding/json"
 import "core:fmt"
 import "core:slice"
+import "core:strconv"
 import "core:strings"
 import "core:unicode/utf8"
 
@@ -19,6 +20,7 @@ Workspace_Citation :: struct {sourceId, quote: string}
 Workspace_Claim :: struct {text: string, citations: []Workspace_Citation}
 Workspace_Answer :: struct {
 	id, workspaceId, snapshot, task, question, model, digest, created: string,
+	gateway: string `json:",omitempty"`,
 	sourceIds: []string,
 	claims: []Workspace_Claim,
 	limitations: string,
@@ -356,7 +358,33 @@ workspace_request :: proc(w: Workspace, ids: []string, task, question: string, m
 	return {w.id, workspace_snapshot(w), task, question, model.name, model.digest, slice.clone(ids), value}, ""
 }
 
+// A canonical HTTPS origin, never a URL with credentials, paths or parameters.
+// Saved values describe a previous draft and are never used to route traffic.
+workspace_gateway :: proc(origin: string) -> bool {
+	if !strings.has_prefix(origin, "https://") {return false}
+	host := origin[len("https://"):]
+	if i := strings.index_byte(host, ':'); i >= 0 {
+		port := host[i+1:]
+		if len(port) == 0 || len(port) > 5 || port[0] == '0' || port == "443" {return false}
+		for ch in port {if ch < '0' || ch > '9' {return false}}
+		number, ok := strconv.parse_int(port)
+		if !ok || number > 65535 {return false}
+		host = host[:i]
+	}
+	if len(host) == 0 || len(host) > 253 || host[len(host)-1] == '.' {return false}
+	for label in strings.split_iterator(&host, ".") {
+		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {return false}
+		for ch in label {
+			if !(ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9' || ch == '-') {return false}
+		}
+	}
+	return true
+}
+
 workspace_answer_problem :: proc(w: Workspace, answer: Workspace_Answer, require_current: bool) -> string {
+	if answer.gateway != "" && (answer.model == HANDOFF_LABEL || !workspace_gateway(answer.gateway)) {
+		return "Invalid AI gateway for this draft."
+	}
 	if answer.id == "" || !valid_text(answer.id, 100) || answer.workspaceId != w.id || !valid_source_hash(answer.snapshot) ||
 	   !valid_timestamp(answer.created) || !valid_text(answer.model, 160) || trim(answer.model) == "" ||
 	   !(answer.model == HANDOFF_LABEL && answer.digest == "" || answer.model != HANDOFF_LABEL && valid_source_hash(answer.digest)) ||
@@ -405,7 +433,7 @@ workspace_reply_problem :: proc(o: json.Object, model: string) -> string {
 	return ""
 }
 
-workspace_receive :: proc(w: Workspace, request: Workspace_Request, serialized: string, env: ^Environment) -> (Workspace, string) {
+workspace_receive :: proc(w: Workspace, request: Workspace_Request, serialized: string, env: ^Environment, gateway := "") -> (Workspace, string) {
 	if len(serialized) > 256_000 {return {}, "Answer exceeds 256 KB."}
 	if len(w.answers) >= MAX_WORKSPACE_ANSWERS {return {}, "Answer limit reached. Save and start another workspace."}
 	v, err := json.parse(serialized, .JSON)
@@ -430,7 +458,7 @@ workspace_receive :: proc(w: Workspace, request: Workspace_Request, serialized: 
 		return {}, "Expected a JSON reply with claims, citations and limitations."
 	}
 	answer := Workspace_Answer{id = fresh_id(env), workspaceId = request.workspaceId, snapshot = request.snapshot, task = request.task, question = request.question,
-		model = request.model, digest = request.digest, created = env.stamp, sourceIds = request.sourceIds}
+		model = request.model, digest = request.digest, created = env.stamp, sourceIds = request.sourceIds, gateway = gateway}
 	payload: struct {claims: []Workspace_Claim, limitations: string}
 	if json.unmarshal_string(encode(content), &payload, .JSON) != nil {return {}, "Invalid model answer."}
 	answer.claims, answer.limitations = payload.claims, payload.limitations
@@ -457,7 +485,12 @@ workspace_decode :: proc(value: json.Value) -> (Workspace, string) {
 	}
 	for answer in array(o["answers"]) {
 		a := object(answer)
-		if !exact_keys(answer, []string{"id", "workspaceId", "snapshot", "task", "question", "model", "digest", "created", "sourceIds", "claims", "limitations"}) ||
+		keys := []string{"id", "workspaceId", "snapshot", "task", "question", "model", "digest", "created", "sourceIds", "claims", "limitations"}
+		if gateway, present := a["gateway"]; present {
+			if !workspace_gateway(value_string(gateway)) {return {}, "Invalid saved AI gateway."}
+			keys = add(keys, "gateway")
+		}
+		if !exact_keys(answer, keys) ||
 		   !has_strings(a, []string{"id", "workspaceId", "snapshot", "task", "question", "model", "digest", "created", "limitations"}) ||
 		   !string_array(a["sourceIds"], MAX_CAPTURES, 100) {return {}, "Invalid saved answer."}
 		if !workspace_claims_shape(a["claims"]) {return {}, "Invalid saved claims."}

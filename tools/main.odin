@@ -219,9 +219,18 @@ browser :: proc() {
 
 main :: proc() {
 	if len(os.args) < 2 {
-		fail("Usage: odin run tools -out:lighten-tools -- build|check|test|fixtures|screenshots|evaluate|browser|model-check|model-example|interpret|version|branch-name|branch-check")
+		fail("Usage: odin run tools -out:lighten-tools -- build|intranet|check|test|fixtures|screenshots|evaluate|browser|model-check|model-example|interpret|version|branch-name|branch-check")
 	}
 	switch os.args[1] {
+	case "intranet":
+		if len(os.args) != 3 {fail("Usage: lighten-tools intranet https://lighten.example.org")}
+		page, issue := intranet_page(read("Lighten.html"), os.args[2])
+		if issue != "" {fail(issue)}
+		if err := os.make_directory_all(".build/intranet"); err != nil && !os.exists(".build/intranet") {
+			fail("Cannot create .build/intranet.")
+		}
+		write(".build/intranet/Lighten.html", page)
+		fmt.println("Prepared .build/intranet/Lighten.html for", os.args[2])
 	case "build", "check":
 		_ = project_version()
 		compile_wasm()

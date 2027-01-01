@@ -433,7 +433,7 @@ workspace_dispatch :: proc(op: string, req: json.Object, env: ^engine.Environmen
 	case "workspaceReceive":
 		request: engine.Workspace_Request
 		if !decode(req["request"], &request) {return respond(nil, "Invalid AI request snapshot.")}
-		result, err := engine.workspace_receive(w, request, engine.value_string(req["serialized"]), env)
+		result, err := engine.workspace_receive(w, request, engine.value_string(req["serialized"]), env, engine.value_string(req["gateway"]))
 		return respond(result, err)
 	}
 	return respond(nil, "Unknown workspace operation.")
